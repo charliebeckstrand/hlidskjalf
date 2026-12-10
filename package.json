@@ -5,6 +5,10 @@
 	"type": "module",
 	"author": "Charlie Beckstrand",
 	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/charliebeckstrand/hlidskjalf.git"
+	},
 	"keywords": [
 		"turborepo",
 		"monorepo",
