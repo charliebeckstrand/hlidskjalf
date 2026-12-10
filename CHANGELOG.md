@@ -7,8 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.6]
+
 ### Changed
 
+- **Ink 8 and React 19.3** — the renderer moves from Ink 7 to Ink 8, with React 19.3.1.
+
+### Fixed
+
+- **TypeScript types found by every resolver** — the config types were declared only under
+  `exports`, so legacy module resolution and package-health tools reported the package as
+  untyped. Top-level `types` and `main` fields now point at the same `dist/config` build.
+
+## [0.4.5]
+
+### Changed
+
+- **Ink 7 and React 19** — the renderer moves from Ink 5 and React 18 to Ink 7 and React 19.
 - **Node 22.18 or newer is required** — `engines` said `>=22`, but a `hlidskjalf.config.ts`
   is loaded through Node's type stripping, which is only on by default from 22.18.
 - **An unknown `--order` value is reported, not silently replaced** — like an unknown
@@ -18,17 +33,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   machine, so a single-threaded dev server pegging its core read 12.5% on an eight-core
   machine and the red over-80% highlight could never trip. It now reads 100% per saturated
   core, and a tree busy across several cores can read past 100%.
-
-### Security
-
-- **Terminal escapes scrubbed from the CLI `--title` and `--theme` flags** — a
-  repo's `dev` script controls argv when the operator runs `pnpm dev`, so these
-  flags are as untrusted as a config-file value. The header title and the
-  unknown-theme warning now route through the same sanitizer the config path
-  already used, closing an escape-sequence injection from a hostile repo. The
-  transitive `ws` dependency is pinned past GHSA-58qx-3vcg-4xpx — reachable only
-  under Ink's devtools websocket, which the TUI never starts, but the override
-  keeps `pnpm audit` clean.
 
 ### Fixed
 
@@ -88,6 +92,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fsevents rebuild that follows a SIGABRT crash left two servers running. Spawns now require
   a tracked workspace with no live process, and crash recovery stands down if anything else
   claimed the workspace in the meantime.
+
+## [0.4.4]
+
+### Security
+
+- **Terminal escapes scrubbed from the CLI `--title` and `--theme` flags** — a
+  repo's `dev` script controls argv when the operator runs `pnpm dev`, so these
+  flags are as untrusted as a config-file value. The header title and the
+  unknown-theme warning now route through the same sanitizer the config path
+  already used, closing an escape-sequence injection from a hostile repo. The
+  transitive `ws` dependency is pinned past GHSA-58qx-3vcg-4xpx — reachable only
+  under Ink's devtools websocket, which the TUI never starts, but the override
+  keeps `pnpm audit` clean.
+
+### Fixed
+
 - **An unrecognized CLI argument no longer crashes the launch** — a repo's `dev`
   script controls argv, and an extra flag or positional it appended made
   `parseArgs` throw a stack trace before the dashboard could start. Parsing is now
