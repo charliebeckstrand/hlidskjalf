@@ -32,3 +32,14 @@ jobs:
       - run: pnpm test
 
       - run: pnpm build
+
+  # Single stable check for the main ruleset to require, so matrix changes
+  # don't rename the required status. always() makes it report on failure or
+  # cancellation instead of being skipped, which rulesets would treat as passing.
+  ci-ok:
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+        run: exit 1
