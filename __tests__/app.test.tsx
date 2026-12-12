@@ -647,6 +647,25 @@ describe('log search', () => {
 		})
 	})
 
+	it('clears the query with ctrl-u, and types no other control key', async () => {
+		const { press, lastFrame } = await withLog('error one')
+
+		await press('/')
+
+		await press('err')
+
+		// ctrl-a (start of line in a shell) has no binding here, so it must not type an 'a'.
+		await press('\u0001')
+
+		expect(lastFrame()).toContain('/err▏')
+
+		await press('\u0015')
+
+		expect(lastFrame()).toContain('/▏')
+
+		expect(lastFrame()).not.toContain('/err')
+	})
+
 	it('still quits on ctrl-c while the prompt is open', async () => {
 		const { press } = await withLog('boot')
 
