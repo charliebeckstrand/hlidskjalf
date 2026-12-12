@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import { useLogScroll } from '../../hooks/index.js'
+import { useFrameSubscribe, useLogScroll } from '../../hooks/index.js'
 import type { LogView } from '../../logs/index.js'
 import { Log } from './log.js'
 
@@ -7,7 +7,6 @@ interface Props {
 	/** The selected process. */
 	name: string
 	height: number
-	subscribe: (listener: () => void) => () => void
 	getLog: (name: string) => LogView | undefined
 }
 
@@ -17,10 +16,10 @@ interface Props {
  * panel, and the dashboard around it never re-renders for log output at all. When the
  * revision moves, only the visible window is sliced out of the ring.
  */
-export function LogPanel({ name, height, subscribe, getLog }: Props) {
+export function LogPanel({ name, height, getLog }: Props) {
 	const revision = useCallback(() => getLog(name)?.revision ?? -1, [getLog, name])
 
-	useSyncExternalStore(subscribe, revision)
+	useSyncExternalStore(useFrameSubscribe(), revision)
 
 	const log = getLog(name)
 

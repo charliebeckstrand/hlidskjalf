@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../src/app.js'
 import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
 import type { Options, Status, WorkspaceProcess } from '../src/types.js'
+import { SPINNER_FRAMES } from '../src/ui/spinner.js'
 
 // The App owns its store (constructed in a `useState` initializer), so there is no prop seam
 // to inject through. Mock the factory and hand back a fully stubbed store whose control
@@ -357,5 +358,28 @@ describe('non-TTY stdin', () => {
 		expect(failure).toBeUndefined()
 
 		instance.unmount()
+	})
+})
+
+describe('spinner', () => {
+	it('turns a building row on the frame scheduler and stops when the row settles', async () => {
+		const building = [proc('alpha', 'building')]
+
+		const { lastFrame, rerender } = await setup(building)
+
+		const glyph = () => SPINNER_FRAMES.find((g) => lastFrame()?.includes(g))
+
+		const first = glyph()
+
+		expect(first).toBeDefined()
+
+		// No store change arrives: only the animation hold produces these frames.
+		await vi.waitFor(() => expect(glyph()).not.toBe(first), { timeout: 1000 })
+
+		mock.store.getSnapshot.mockReturnValue([proc('alpha', 'ready')])
+
+		rerender(<App options={options} />)
+
+		await vi.waitFor(() => expect(glyph()).toBeUndefined())
 	})
 })
