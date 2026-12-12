@@ -114,11 +114,10 @@ describe('loadConfig', () => {
 		expect(await loadConfig(tmpDir)).toEqual({ theme: { accent: '#EE1111', url: '#FECDD3' } })
 	})
 
-	it('drops custom theme colours that are missing, malformed or unknown', async () => {
+	it('drops custom theme colours that are malformed or unknown', async () => {
 		for (const theme of [
-			'{}',
 			'{ accent: "red" }',
-			'{ accent: "#fff", url: 3 }',
+			'{ success: 3 }',
 			'{ accent: "#fff", accentBright: "#000" }',
 		]) {
 			write('hlidskjalf.config.ts', `export default { theme: ${theme} }`)

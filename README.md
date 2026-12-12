@@ -60,16 +60,23 @@ pnpm dev
 
 ### Custom theme
 
-Set `theme` to your own hex colours in the [config](#configuration):
+Set `theme` to your own hex colours in the [config](#configuration). Every key is optional;
+anything you leave out keeps its `bifrost` default:
 
 ```ts
 export default defineConfig({
-  theme: { accent: '#FDA4AF', url: '#FECDD3' },
+  theme: { accent: '#FDA4AF', url: '#FECDD3', success: '#34D399' },
 })
 ```
 
-`accent` colours the title, panel headings and loading screen; `url` colours workspace URLs
-and defaults to `accent`. Status colours stay green, amber and red in every theme.
+| Key | Colours | Default |
+| --- | --- | --- |
+| `accent` | Title, panel headings, loading screen | `#BEC7F9` |
+| `url` | Workspace URLs | `accent` if set, else `#BEC7F9` |
+| `success` | `watching`, the header's status dot | `#15FA5A` |
+| `warning` | `building`, `idle`, `paused`, `conflict`, high memory | `#FACC15` |
+| `error` | `error`, `timeout`, very high CPU or memory | `#F87171` |
+| `pending` | `pending`, `stopped` | `#8D93A0` |
 
 ## Configuration
 

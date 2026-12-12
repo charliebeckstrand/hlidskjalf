@@ -22,10 +22,10 @@ export interface Config {
 	/**
 	 * Colour theme. Defaults to `bifrost` (electric purples and sky blues). Accepts a realm
 	 * name (`niflheim`, `muspelheim`, `helheim`), an elemental alias (`ice`, `fire`, `ash`), or
-	 * your own hex colours.
+	 * your own hex colours; any colour you leave out keeps the default.
 	 *
-	 * @example { accent: '#E11D48' }
-	 * @example { accent: '#E11D48', url: '#FDA4AF' }
+	 * @example { accent: '#FDA4AF' }
+	 * @example { accent: '#FDA4AF', url: '#FECDD3', success: '#34D399' }
 	 */
 	theme?: ThemeName | ThemeOptions
 	/**

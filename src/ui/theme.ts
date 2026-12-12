@@ -87,15 +87,26 @@ export const themes = {
 export type ThemeName = keyof typeof themes
 
 /**
- * A custom theme, as `#rgb` or `#rrggbb` hex. Status and neutral colours stay fixed so a
- * custom palette can't make an error read as success.
+ * A custom theme, as `#rgb` or `#rrggbb` hex. Every key is optional: whatever is left out
+ * keeps the default theme's colour.
  */
 export interface ThemeOptions {
 	/** The title, panel headings and loading screen. */
-	accent: string
-	/** Workspace URLs. Defaults to `accent`. */
+	accent?: string
+	/** Workspace URLs. Defaults to `accent` when that's set. */
 	url?: string
+	/** Running workspaces (`watching`) and the header's status dot. */
+	success?: string
+	/** `building`, `idle`, `paused` and `conflict`, plus high memory. */
+	warning?: string
+	/** `error` and `timeout`, plus very high CPU or memory. */
+	error?: string
+	/** `pending` and `stopped`. */
+	pending?: string
 }
+
+/** The keys {@link ThemeOptions} accepts. */
+const THEME_OPTION_KEYS = ['accent', 'url', 'success', 'warning', 'error', 'pending'] as const
 
 /** A preset name or a custom palette — what `--theme` and the config's `theme` resolve to. */
 export type Theme = ThemeName | ThemeOptions
@@ -138,38 +149,45 @@ function parseHex(value: unknown): string | undefined {
 }
 
 /**
- * Narrow an untrusted value to {@link ThemeOptions}: a plain object with a hex `accent` and,
- * if present, a hex `url`. Colours come back as `#RRGGBB`. `undefined` if
- * any colour is missing or malformed, or the object has keys it doesn't know.
+ * Narrow an untrusted value to {@link ThemeOptions}: a plain object whose keys are all
+ * {@link THEME_OPTION_KEYS} with hex values. Colours come back as `#RRGGBB`. `undefined` if
+ * any colour is malformed or the object has keys it doesn't know.
  */
 export function parseThemeOptions(value: unknown): ThemeOptions | undefined {
 	if (!isPlainObject(value)) return undefined
 
-	const raw = value
+	const options: ThemeOptions = {}
 
-	if (Object.keys(raw).some((key) => key !== 'accent' && key !== 'url')) return undefined
+	for (const [key, raw] of Object.entries(value)) {
+		if (!(THEME_OPTION_KEYS as readonly string[]).includes(key)) return undefined
 
-	const accent = parseHex(raw.accent)
+		const hex = parseHex(raw)
 
-	if (!accent) return undefined
+		if (!hex) return undefined
 
-	if (raw.url === undefined) return { accent }
+		options[key as keyof ThemeOptions] = hex
+	}
 
-	const url = parseHex(raw.url)
-
-	return url ? { accent, url } : undefined
+	return options
 }
 
 /**
- * The full palette for a preset name or custom options. A custom `accent` fills both accent
- * slots, so the colour the user picked is the one they see.
+ * The full palette for a preset name or custom options. Custom options start from the default
+ * theme; a custom `accent` fills both accent slots, so the colour picked is the one shown.
  */
 export function resolvePalette(theme: Theme): ColorPalette {
 	if (typeof theme === 'string') return themes[theme]
 
-	const { accent, url = accent } = theme
+	const base = themes[DEFAULT_THEME]
 
-	return { accent, accentBright: accent, url, ...SHARED }
+	const { accent, url, ...status } = theme
+
+	return {
+		...base,
+		...(accent && { accent, accentBright: accent, url: accent }),
+		...(url && { url }),
+		...status,
+	}
 }
 
 /**

@@ -24,7 +24,7 @@ const CONFIG_FILES = ['hlidskjalf.config.ts', 'hlidskjalf.config.mjs', 'hlidskja
 /** package.json key that may hold the same config inline. */
 const PACKAGE_JSON_KEY = 'hlidskjalf'
 
-const THEME_EXPECTED = `expected one of ${[...Object.keys(themes), ...Object.keys(THEME_ALIASES)].join(', ')}, or { accent, url? } as hex colours`
+const THEME_EXPECTED = `expected one of ${[...Object.keys(themes), ...Object.keys(THEME_ALIASES)].join(', ')}, or an object of hex colours (accent, url, success, warning, error, pending)`
 
 /**
  * Coerce an untrusted object into a validated Config, silently dropping any field with

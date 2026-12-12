@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Custom themes** — set `theme` in the config to your own hex colours, `{ accent, url? }`.
-  `url` defaults to `accent`. Status colours stay fixed so an error never reads as success.
+- **Custom themes** — set `theme` in the config to your own hex colours for `accent`, `url`
+  and the status colours (`success`, `warning`, `error`, `pending`). Any colour left out keeps
+  its default.
 - **`helheim` theme** (alias `ash`) — muted greys.
 - **Port conflicts are caught before an app starts** — if something already listens on a
   workspace's port, the workspace waits in a new `conflict` status instead of crashing into
