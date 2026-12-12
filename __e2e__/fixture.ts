@@ -100,7 +100,9 @@ export function createFixture(apps: FixtureApp[]): Fixture {
 				}
 			}
 
-			rmSync(root, { recursive: true, force: true })
+			// Windows holds a directory while any process has it as its working directory, and a
+			// process the tree kill just ended can take a moment to release it.
+			rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 		},
 	}
 }
