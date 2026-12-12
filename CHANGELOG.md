@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   dev servers, CPU drops by about 40% and memory by about 30 MB.
 - **`niflheim` looks like ice** — its accent moved from cyan to a glacial blue, so it no longer
   reads as a faint variant of the default theme.
+- **Workspace URLs take the theme's colour** — they were drawn in a near-white tint that
+  barely differed between themes; they now use each theme's bright accent so they stand out.
 
 ### Removed
 
