@@ -1,1 +1,72 @@
 # REFERENCE.md
+
+Map of the source tree and its boundaries. Each directory's `index.ts` doc comment is the authoritative per-file description; this is the overview.
+
+## Runtime flow
+
+`src/index.tsx` (the `hlidskjalf` bin) loads persisted config (`config/`), folds in argv (`cli.ts` → `Options`), sets the theme, enters the alternate screen, and renders `App`. `app.tsx` creates the store, bridges it into React with `useSyncExternalStore` (coalesced to one update per event-loop turn), owns selection and key handling, and renders `views/`. The store discovers workspaces (`workspaces.ts`), spawns `pnpm --filter <name> run dev` per workspace in its own process group, parses each output line into status, URL and logs, and publishes an immutable snapshot.
+
+## Entry points
+
+| File | Role |
+| --- | --- |
+| `src/index.tsx` | CLI bin (`dist/index.js`). React and Ink are bundled in so the bin is hermetic (`tsdown.config.ts`). |
+| `src/config/index.ts` | Public library entry (`dist/config.js`): `defineConfig`, `Config`, `loadConfig`. React-free. |
+
+## Modules
+
+| Path | Owns |
+| --- | --- |
+| `cli.ts` | Argv parsing and precedence (flags → config file → `package.json` key → defaults). Returns options plus scrubbed warnings. |
+| `config/` | `hlidskjalf.config.{ts,js,mjs}` and `package.json` `hlidskjalf` key loading and validation. |
+| `types.ts` | Cross-layer domain types: `Workspace`, `WorkspaceProcess`, `Status`, `Options`, `SortOrder`. |
+| `workspaces.ts` | Discovery under `packages/`, `apps/`, `services/`; name validation; filter parsing (`name...` for transitive deps); dependency sort. |
+| `watcher.ts` | Debounced, three-layer non-recursive `fs.watch` tree that triggers re-discovery. |
+| `store/` | The process supervisor. See below. |
+| `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), bounded scrollback buffer and viewport maths, stable row keys. |
+| `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
+| `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
+| `layout.ts` | Pure column-width maths for the dashboard. |
+| `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
+| `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, unref'd interval helper. No Ink/React. |
+| `hooks/` | Ink-bound React hooks: log scroll, terminal size, spinner frame. |
+| `views/primitives/` | `Cell`, `Panel`, `Spinner`, `StatusGlyph`. |
+| `views/chrome/` | `Header`, `Help`, `Loading`. |
+| `views/dashboard/` | Process table (`process.tsx`), log panel (`log.tsx`), and the composed `Dashboard`. |
+
+## Store
+
+`createStore(options)` builds one mutable `StoreContext` and returns a `Store` whose methods delegate to concern modules taking `ctx` first.
+
+| Module | Concern |
+| --- | --- |
+| `types.ts` | `Store` (public surface), `StoreContext`, per-workspace `WorkspaceEntry`. |
+| `lifecycle.ts` | `start` (discover, register, spawn, arm heartbeat, meter and watcher), `shutdown`, `killAllSync` exit backstop. |
+| `spawn.ts` | Child spawn, stdio wiring, line → status pipeline, startup timeout, crash restart with exponential backoff. |
+| `control.ts` | User actions: stop, restart, pause/resume (`SIGSTOP`/`SIGCONT`), kill, clear logs. |
+| `reconcile.ts` | Add, remove and update workspaces as the watcher rediscovers them. |
+| `status.ts` | `setStatus` and dependent notification when a package errors. |
+| `snapshot.ts` | Dirty-flag snapshot rebuild, `subscribe`, `markChanged`. |
+| `children.ts` | Liveness check, process-group kill, `SIGTERM` → `SIGKILL` escalation. |
+| `entry.ts` | Entry creation, timer clearing, teardown bookkeeping, `withEntry`/`note` helpers. |
+| `lines.ts` | Byte-stream → line reassembly with a bounded buffer. |
+| `discovery.ts` | Filtered discovery and display sort for the context. |
+| `env.ts` | Environment allowlist for spawned children. |
+| `constants.ts` | Timeouts, retry limits, buffer and line caps. |
+| `utilities.ts` | `createUnrefTimer`, `clearTimer`. |
+
+## Status model
+
+`Status` values are `pending` → `building` → `watching` or `ready`. The other states are `error` (a log line or an exhausted restart budget), `timeout` (no ready or watching state within `STARTUP_TIMEOUT_MS`), `idle` (heartbeat found the server quiet and unreachable), `paused`, and `stopped`. An error set by a log line clears on a good status line, or on ordinary output arriving `ERROR_RECOVERY_MS` after the last error line.
+
+## Tooling
+
+| Command | Runs |
+| --- | --- |
+| `pnpm lint` / `lint:fix` / `format` | Biome check / check with writes / format. |
+| `pnpm typecheck` | `tsc --noEmit` (TypeScript 7) over `src`, `__tests__`, `__benchmarks__`. |
+| `pnpm test` / `test:coverage` | Vitest 5 (`vmThreads`, shuffled); coverage thresholds are enforced only by `test:coverage`. |
+| `pnpm build` / `dev` | tsdown build / watch build into `dist/`. |
+| `pnpm bench [suite…]` | `tinybench` suites from `__benchmarks__/`. |
+
+Toolchain: pnpm 12 (`packageManager`), Node ≥ 22.18 (`engines`), Node 24 for development (`.nvmrc`). CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on Node 22 and 24 for PRs into `main`. `release.yml` publishes to npm with provenance when `package.json`'s version on `main` isn't on npm yet, then tags and creates a GitHub release from the matching `CHANGELOG.md` section.
