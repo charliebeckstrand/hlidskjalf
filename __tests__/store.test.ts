@@ -156,6 +156,11 @@ const flush = () => new Promise<void>((resolve) => setImmediate(resolve))
 
 let store: Store
 
+/** A process's held log lines, oldest first. */
+function logs(name: string): string[] {
+	return get(name)?.logs.toArray() ?? []
+}
+
 function get(name: string): WorkspaceProcess | undefined {
 	return store.getSnapshot().find((p) => p.workspace.name === name)
 }
@@ -283,7 +288,7 @@ describe('external-store contract', () => {
 
 		expect(snap).toBe(store.getSnapshot())
 
-		expect(get('web')?.logs.at(-1)).toBe('line 49')
+		expect(logs('web').at(-1)).toBe('line 49')
 	})
 
 	it('notifies subscribers when output arrives and stops after unsubscribe', async () => {
@@ -433,7 +438,7 @@ describe('lifecycle', () => {
 
 		expect(childFor('web')).toBeDefined()
 
-		expect(get('web')?.logs.some((l) => l.includes('dependency lib failed'))).toBe(true)
+		expect(logs('web').some((l) => l.includes('dependency lib failed'))).toBe(true)
 	})
 })
 
@@ -467,7 +472,7 @@ describe('status transitions', () => {
 	it('captures output as logs', () => {
 		childFor('web')?.out('a line of output\n')
 
-		expect(get('web')?.logs).toContain('a line of output')
+		expect(logs('web')).toContain('a line of output')
 	})
 })
 
@@ -485,29 +490,27 @@ describe('log handling', () => {
 
 		childFor('web')?.out(`${lines}\n`)
 
-		const logs = get('web')?.logs ?? []
+		const held = logs('web')
 
-		expect(logs.length).toBeLessThanOrEqual(MAX_LOGS * 2)
+		expect(held).toHaveLength(MAX_LOGS)
 
-		expect(logs.length).toBeGreaterThanOrEqual(MAX_LOGS)
-
-		expect(logs.at(-1)).toBe(`line${count - 1}`)
+		expect(held.at(-1)).toBe(`line${count - 1}`)
 	})
 
 	it('flushes and truncates an oversized line with no newline', () => {
 		childFor('web')?.out('x'.repeat(70_000))
 
-		const logs = get('web')?.logs ?? []
+		const held = logs('web')
 
-		expect(logs.length).toBe(1)
+		expect(held).toHaveLength(1)
 
-		expect(logs[0]?.length).toBe(8192)
+		expect(held[0]?.length).toBe(8192)
 	})
 
 	it('clears the buffer for a process and notifies', () => {
 		childFor('web')?.out('line one\nline two\n')
 
-		expect(get('web')?.logs.length ?? 0).toBeGreaterThan(0)
+		expect(logs('web').length).toBeGreaterThan(0)
 
 		const listener = vi.fn()
 
@@ -515,7 +518,7 @@ describe('log handling', () => {
 
 		store.clearLogs('web')
 
-		expect(get('web')?.logs).toEqual([])
+		expect(logs('web')).toEqual([])
 
 		expect(listener).toHaveBeenCalled()
 	})
@@ -653,7 +656,7 @@ describe('unexpected exit', () => {
 
 		expect(get('web')?.status).toBe('error')
 
-		expect(get('web')?.logs.some((l) => l.includes('giving up'))).toBe(true)
+		expect(logs('web').some((l) => l.includes('giving up'))).toBe(true)
 	})
 
 	it('reassembles a multi-byte character split across stdout chunks', async () => {
@@ -744,7 +747,7 @@ describe('unexpected exit', () => {
 
 		expect(get('web')?.status).toBe('error')
 
-		expect(get('web')?.logs.some((l) => l.includes('giving up'))).toBe(true)
+		expect(logs('web').some((l) => l.includes('giving up'))).toBe(true)
 
 		// Nothing may flip the dead, given-up process back to a healthy status.
 		await vi.advanceTimersByTimeAsync(5000)
@@ -775,10 +778,10 @@ describe('manual stop and restart', () => {
 
 		expect(get('web')?.status).toBe('stopped')
 
-		expect(get('web')?.logs.some((l) => l.includes('giving up'))).toBe(false)
+		expect(logs('web').some((l) => l.includes('giving up'))).toBe(false)
 
 		// The teardown completion is logged, not just the request.
-		expect(get('web')?.logs.at(-1)).toContain('stopped')
+		expect(logs('web').at(-1)).toContain('stopped')
 	})
 
 	it('drops teardown noise emitted after a stop', async () => {
@@ -790,7 +793,7 @@ describe('manual stop and restart', () => {
 
 		child?.out('Watching for changes\n')
 
-		const before = get('web')?.logs.length ?? 0
+		const before = logs('web').length
 
 		store.stopProcess('web')
 
@@ -799,15 +802,15 @@ describe('manual stop and restart', () => {
 
 		await flush()
 
-		const logs = get('web')?.logs ?? []
+		const held = logs('web')
 
-		expect(logs.some((l) => l.includes('ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL'))).toBe(false)
+		expect(held.some((l) => l.includes('ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL'))).toBe(false)
 
 		// Only the two internal notes were appended — the request and its completion — not
 		// the child's teardown noise.
-		expect(logs.length).toBe(before + 2)
+		expect(held.length).toBe(before + 2)
 
-		expect(logs.at(-1)).toContain('stopped')
+		expect(held.at(-1)).toContain('stopped')
 	})
 
 	it('restarts a stopped process when stop is toggled', async () => {
@@ -845,7 +848,7 @@ describe('manual stop and restart', () => {
 
 		expect(get('web')?.status).toBe('building')
 
-		expect(get('web')?.logs.some((l) => l.includes('giving up'))).toBe(false)
+		expect(logs('web').some((l) => l.includes('giving up'))).toBe(false)
 	})
 
 	it('does not double-spawn when restart is pressed twice before the child closes', async () => {
@@ -1017,7 +1020,7 @@ describe('pause and resume', () => {
 		expect(get('web')?.status).toBe('paused')
 
 		// The line is captured in the log buffer, just not acted on.
-		expect(get('web')?.logs.some((l) => l.includes('localhost:3000'))).toBe(true)
+		expect(logs('web').some((l) => l.includes('localhost:3000'))).toBe(true)
 	})
 
 	it('ignores pause when there is no live child, and resume when not paused', async () => {
@@ -1208,7 +1211,7 @@ describe('dynamic workspaces', () => {
 
 		expect(spawnCount('web')).toBe(2)
 
-		expect(get('web')?.logs.some((l) => l.includes('exited unexpectedly'))).toBe(false)
+		expect(logs('web').some((l) => l.includes('exited unexpectedly'))).toBe(false)
 	})
 
 	it('ignores removing an unknown workspace', async () => {
@@ -1307,11 +1310,11 @@ describe('shutdown', () => {
 
 		await store.shutdown()
 
-		const before = get('web')?.logs.length ?? 0
+		const before = logs('web').length
 
 		child?.out('late output\n')
 
-		expect(get('web')?.logs.length).toBe(before)
+		expect(logs('web').length).toBe(before)
 	})
 
 	it('wakes a paused process before terminating it so SIGTERM is honored', async () => {
@@ -1638,9 +1641,7 @@ describe('edge cases and guards', () => {
 
 		childFor('lib')?.exit(1)
 
-		expect(get('web')?.logs.some((l) => l.includes('dependency lib entered error state'))).toBe(
-			true,
-		)
+		expect(logs('web').some((l) => l.includes('dependency lib entered error state'))).toBe(true)
 	})
 
 	it('ignores all controls once shutdown has begun', async () => {
@@ -1670,12 +1671,12 @@ describe('edge cases and guards', () => {
 
 		expect(get('web')?.status).toBe('stopped')
 
-		const logsBefore = get('web')?.logs.length ?? 0
+		const logsBefore = logs('web').length
 
 		store.stopProcess('web')
 
 		// No live child, so no "stopping..." note is appended.
-		expect(get('web')?.logs.length).toBe(logsBefore)
+		expect(logs('web').length).toBe(logsBefore)
 
 		expect(get('web')?.status).toBe('stopped')
 	})
@@ -1700,9 +1701,7 @@ describe('edge cases and guards', () => {
 		// Dependency warnings follow the new graph.
 		childFor('lib')?.exit(1)
 
-		expect(get('web')?.logs.some((l) => l.includes('dependency lib entered error state'))).toBe(
-			true,
-		)
+		expect(logs('web').some((l) => l.includes('dependency lib entered error state'))).toBe(true)
 	})
 
 	it('re-sorts in dependency order on a watch event when order is "run"', async () => {
@@ -1884,7 +1883,7 @@ describe('guards and races', () => {
 
 		expect(get('web')?.status).toBe('stopped')
 
-		const logsBefore = get('web')?.logs.length ?? 0
+		const logsBefore = logs('web').length
 
 		store.killProcess('web')
 
@@ -1893,7 +1892,7 @@ describe('guards and races', () => {
 		// No live child, so neither a "killing" nor a "killed" note is appended.
 		expect(get('web')?.status).toBe('stopped')
 
-		expect(get('web')?.logs.length).toBe(logsBefore)
+		expect(logs('web').length).toBe(logsBefore)
 	})
 
 	it('resumes a paused process whose child has since exited without signalling a dead pid', async () => {

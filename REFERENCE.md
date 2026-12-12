@@ -23,7 +23,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `workspaces.ts` | Discovery under `packages/`, `apps/`, `services/`; name validation; filter parsing (`name...` for transitive deps); dependency sort. |
 | `watcher.ts` | Debounced, three-layer non-recursive `fs.watch` tree that triggers re-discovery. |
 | `store/` | The process supervisor. See below. |
-| `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), bounded scrollback buffer and viewport maths, stable row keys. |
+| `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys. |
 | `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |

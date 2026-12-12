@@ -139,8 +139,7 @@ export function killProcess(ctx: StoreContext, name: string): void {
 
 export function clearLogs(ctx: StoreContext, name: string): void {
 	withEntry(ctx, name, (entry) => {
-		// Mutate in place; `markChanged()` rebuilds the snapshot and re-renders.
-		entry.process.logs.length = 0
+		entry.process.logs.clear()
 
 		markChanged(ctx)
 	})

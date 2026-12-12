@@ -17,9 +17,14 @@ export interface LogScroll {
  * Switching processes (or clearing the buffer) snaps back to follow mode. While paused, the
  * viewport stays anchored to the same lines as fresh output arrives rather than scrolling
  * out from under the reader.
+ *
+ * `appended` is the ring's running line count (`LogRing.total`) and `size` the lines it
+ * holds. They differ once the ring is full: new lines then evict old ones without changing
+ * `size`, so only `appended` shows how far to shift a scrolled-up viewport.
  */
 export function useLogScroll(
-	total: number,
+	appended: number,
+	size: number,
 	height: number,
 	selectionKey: string,
 	enabled: boolean,
@@ -28,34 +33,39 @@ export function useLogScroll(
 
 	const [prevKey, setPrevKey] = useState(selectionKey)
 
-	const [prevTotal, setPrevTotal] = useState(total)
+	const [prevAppended, setPrevAppended] = useState(appended)
+
+	const [prevSize, setPrevSize] = useState(size)
 
 	// These two render-phase adjustments are mutually exclusive: a process switch changes
-	// both selectionKey and total in the same render (both derive from the selected process),
-	// so the anchor branch must not also run — its setScroll(s => s + delta) would compose on
-	// the reset's setScroll(0) and land the new process at `delta` instead of following.
+	// both selectionKey and the counts in the same render (all derive from the selected
+	// process), so the anchor branch must not also run — its shift would compose on the
+	// reset's setScroll(0) and land the new process scrolled up instead of following.
 	if (selectionKey !== prevKey) {
-		// Switching processes snaps back to follow mode. Adopt the new buffer length too so
-		// the anchor branch stays dormant this render.
+		// Switching processes snaps back to follow mode. Adopt the new counts too so the anchor
+		// branch stays dormant this render.
 		setPrevKey(selectionKey)
 
-		setPrevTotal(total)
+		setPrevAppended(appended)
+
+		setPrevSize(size)
 
 		setScroll(0)
-	} else if (total !== prevTotal) {
-		// Same process, buffer length changed. A scrolled-up viewport that grew stays anchored to
-		// the same lines as new output arrives; one that shrank (logs cleared, or oldest lines
-		// evicted at the cap) clamps back within bounds instead of stranding above the new bottom,
-		// where it could never fall back to follow mode.
-		setPrevTotal(total)
+	} else if (appended !== prevAppended || size !== prevSize) {
+		// Same process, new lines or a cleared buffer. A scrolled-up viewport stays anchored to
+		// the same lines as output arrives, and clamps back within bounds when the buffer shrinks
+		// instead of stranding above the new bottom, where it could never fall back to follow mode.
+		setPrevAppended(appended)
 
-		const next = reconcileScroll(scroll, prevTotal, total, height)
+		setPrevSize(size)
+
+		const next = reconcileScroll(scroll, prevAppended, appended, size, height)
 
 		if (next !== scroll) setScroll(next)
 	}
 
 	// visibleLogRange owns the bound formula; reuse the value it returns rather than recomputing it.
-	const { start, end, maxScroll } = visibleLogRange(total, height, scroll)
+	const { start, end, maxScroll } = visibleLogRange(size, height, scroll)
 
 	const { isRawModeSupported } = useStdin()
 

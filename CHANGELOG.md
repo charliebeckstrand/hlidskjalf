@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Steady 1,000-line scrollback** — each process's log is now a fixed-capacity ring buffer.
+  The old array grew to 1,000 lines, then dropped back to 500, so the reachable history
+  see-sawed. A scrolled-up log view stays on the same lines while new output arrives, even
+  once the buffer is full.
+
 ### Fixed
 
 - **React runs its production build** — the bin bundles React but never set `NODE_ENV`, so
