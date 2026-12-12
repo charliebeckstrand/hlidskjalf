@@ -72,6 +72,8 @@ const hoisted = vi.hoisted(() => {
 			return true
 		}
 
+		unref(): void {}
+
 		// Emit the deferred `close` once the (already-exited) child's stdio finishes draining.
 		closeNow(): void {
 			this.emit('close', this.exitCode, this.signalCode)
@@ -98,12 +100,24 @@ const hoisted = vi.hoisted(() => {
 
 	const watchOnChange = { current: null as null | (() => void) }
 
-	return { FakeChild, spawned, psOutput, discovered, watchOnChange }
+	const taskkills: string[][] = []
+
+	return { FakeChild, spawned, taskkills, psOutput, discovered, watchOnChange }
 })
 
 vi.mock('node:child_process', () => ({
-	spawn: (_cmd: string, args: string[], options: Record<string, unknown>) => {
+	spawn: (cmd: string, args: string[], options: Record<string, unknown>) => {
 		const child = new hoisted.FakeChild(args, options)
+
+		// Windows tree kill: model taskkill ending the targeted fake child, without recording
+		// the killer itself as a spawned workspace.
+		if (cmd.endsWith('taskkill.exe')) {
+			hoisted.taskkills.push(args)
+
+			hoisted.spawned.find((c) => c.pid === Number(args[1]))?.kill('SIGKILL')
+
+			return child
+		}
 
 		hoisted.spawned.push(child)
 
@@ -137,6 +151,13 @@ vi.mock('../src/watcher.js', () => ({
 }))
 
 const APP: Workspace = { name: 'web', kind: 'app', deps: [] }
+
+const realPlatform = process.platform
+
+/** Run as if on `platform`; the top-level afterEach restores the real one. */
+function pinPlatform(platform: NodeJS.Platform): void {
+	Object.defineProperty(process, 'platform', { value: platform, configurable: true })
+}
 
 const LIB: Workspace = { name: 'lib', kind: 'package', deps: [] }
 
@@ -185,6 +206,10 @@ function makeStore(opts: Partial<Options> = {}): Store {
 }
 
 beforeEach(() => {
+	// Every suite but the Windows one asserts POSIX process-group behaviour; pin it so the
+	// suite means the same on a Windows runner.
+	pinPlatform('linux')
+
 	hoisted.discovered.current = [APP]
 
 	// A store built without watch mode must not reach a previous test's rediscovery.
@@ -216,11 +241,15 @@ afterEach(async () => {
 
 	hoisted.spawned.length = 0
 
+	hoisted.taskkills.length = 0
+
 	hoisted.psOutput.current = ''
 
 	hoisted.watchOnChange.current = null
 
 	vi.restoreAllMocks()
+
+	pinPlatform(realPlatform)
 })
 
 describe('createStore', () => {
@@ -1174,6 +1203,48 @@ describe('process isolation', () => {
 	})
 })
 
+describe('on Windows', () => {
+	beforeEach(() => {
+		pinPlatform('win32')
+
+		process.env.SystemRoot ??= 'C:\\Windows'
+	})
+
+	/** The spawned workspace child, found by the command line cmd.exe runs. */
+	const windowsChild = (name: string) =>
+		hoisted.spawned.find((c) => c.args.at(-1) === `"pnpm --filter ${name} run dev"`)
+
+	it('runs pnpm through cmd.exe, attached to the console, with no window', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = windowsChild('web')
+
+		expect(child?.args.slice(0, 3)).toEqual(['/d', '/s', '/c'])
+
+		expect(child?.options).toMatchObject({ windowsHide: true, windowsVerbatimArguments: true })
+
+		expect(child?.options.detached).toBeUndefined()
+	})
+
+	it('stops a process by force-killing its tree with taskkill', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = windowsChild('web')
+
+		store.stopProcess('web')
+
+		await vi.waitFor(() => expect(get('web')?.status).toBe('stopped'))
+
+		expect(hoisted.taskkills).toContainEqual(['/pid', String(child?.pid), '/T', '/F'])
+
+		expect(vi.mocked(process.kill)).not.toHaveBeenCalled()
+	})
+})
+
 describe('dynamic workspaces', () => {
 	it('spawns a workspace added after startup and shows it in the snapshot', async () => {
 		store = makeStore({ watch: true })
@@ -1768,17 +1839,9 @@ describe('edge cases and guards', () => {
 })
 
 describe('metrics', () => {
-	const realPlatform = process.platform
-
 	beforeEach(() => {
 		// Force the `ps`-based path so the poll reads the controllable fixture.
-		Object.defineProperty(process, 'platform', { value: 'darwin', configurable: true })
-
-		hoisted.psOutput.current = ''
-	})
-
-	afterEach(() => {
-		Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true })
+		pinPlatform('darwin')
 
 		hoisted.psOutput.current = ''
 	})
