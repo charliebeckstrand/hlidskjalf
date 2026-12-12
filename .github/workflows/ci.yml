@@ -49,12 +49,37 @@ jobs:
 
       - run: pnpm build
 
+  # The process layer branches on Windows (cmd.exe shims, taskkill trees), so run the suite
+  # there too. One Node version is enough: the Node 22/24 difference is covered on Linux.
+  # Lint is skipped: Biome's verdict doesn't depend on the OS, and a CRLF checkout would
+  # fail its formatter.
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build
+
   # Single stable check for the main ruleset to require, so matrix changes
   # don't rename the required status. always() makes it report on failure or
   # cancellation instead of being skipped, which rulesets would treat as passing.
   ci-ok:
     if: always()
-    needs: [test]
+    needs: [test, windows]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
