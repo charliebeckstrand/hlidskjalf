@@ -25,6 +25,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `store/` | The process supervisor. See below. |
 | `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys. |
 | `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
+| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS; the one per-OS seam). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
