@@ -70,6 +70,5 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `pnpm build` / `dev` | tsdown build / watch build into `dist/`. |
 | `pnpm bench [suite…]` | `tinybench` suites from `__benchmarks__/`. |
 | `pnpm soak [scenario…]` | End-to-end soak of the built bin against fake noisy workspaces in a pty: RSS, heap, CPU, event-loop delay, terminal bytes (`__benchmarks__/soak/`). Run `pnpm build` first. |
-| `pnpm screenshots [theme…]` | Builds, then captures the built bin per theme in a pty against a fixed fake monorepo and renders the screen to `docs/screenshots/<theme>.svg` for the README (`__screenshots__/`). Glyphs are embedded as outlines, so output is byte-identical across runs and machines. Rerun after any UI change. macOS and Linux only. |
 
 Toolchain: pnpm 12 (`packageManager`), Node ≥ 22.18 (`engines`), Node 24 for development (`.nvmrc`). CI (`.github/workflows/ci.yml`) runs lint, typecheck, test with coverage, and build on Node 22 and 24 for PRs into `main` and pushes to it, and uploads the Node 24 coverage to Codecov. `release.yml` publishes to npm with provenance when `package.json`'s version on `main` isn't on npm yet, then tags and creates a GitHub release from the matching `CHANGELOG.md` section.
