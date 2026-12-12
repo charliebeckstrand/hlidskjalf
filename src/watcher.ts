@@ -77,10 +77,11 @@ export function watchWorkspaces(root: string, onChange: () => void): Watcher {
 		}
 	}
 
-	/** Watch a workspace dir for its `package.json`; `rearm` replaces an existing watcher. */
+	/**
+	 * Watch a workspace dir for its `package.json`; `rearm` replaces an existing watcher. Reached
+	 * only through `syncChildren`, which already bails once closed.
+	 */
 	const watchChild = (dir: string, rearm: boolean) => {
-		if (closed) return
-
 		if (childWatchers.has(dir) && !rearm) return
 
 		drop(childWatchers, dir)

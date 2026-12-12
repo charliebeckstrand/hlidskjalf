@@ -153,7 +153,7 @@ export function addressInUsePort(line: string): number | undefined {
 	let port: number | undefined
 
 	for (const match of line.matchAll(PORT_CANDIDATE)) {
-		const candidate = match[1] === undefined ? undefined : parsePort(match[1])
+		const candidate = parsePort(match[1] as string)
 
 		if (candidate !== undefined) port = candidate
 	}

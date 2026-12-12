@@ -22,10 +22,10 @@ const RESIZE_SETTLE_MS = 120
  */
 type MaybeTTY = NodeJS.WritableStream & Partial<Pick<NodeJS.WriteStream, 'columns' | 'rows'>>
 
-function readSize(stdout: MaybeTTY | undefined): TerminalSize {
+function readSize(stdout: MaybeTTY): TerminalSize {
 	return {
-		columns: stdout?.columns ?? FALLBACK.columns,
-		rows: stdout?.rows ?? FALLBACK.rows,
+		columns: stdout.columns ?? FALLBACK.columns,
+		rows: stdout.rows ?? FALLBACK.rows,
 	}
 }
 
@@ -43,8 +43,6 @@ export function useTerminalSize(): TerminalSize {
 	const [size, setSize] = useState(() => readSize(stdout))
 
 	useEffect(() => {
-		if (!stdout) return
-
 		let timer: ReturnType<typeof setTimeout> | undefined
 
 		const apply = () => {
