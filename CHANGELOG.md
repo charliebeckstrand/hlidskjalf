@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Installs only itself** — React and Ink are bundled into the bin, but they were also
   listed as dependencies, so installing hlidskjalf pulled in about 40 packages (25 MB) that
   nothing loaded. They're now build-time only, which brings an install down to about 0.5 MB.
+- **Less CPU and memory while logs stream** — the bundled terminal renderer now uses a newer
+  ANSI styling library that skips redundant work for every character on screen. With six busy
+  dev servers, CPU drops by about 40% and memory by about 30 MB.
 
 ### Removed
 

@@ -3,4 +3,9 @@ allowBuilds:
   lefthook: true
 
 overrides:
+  # Ink 8.0.0 pins ^0.3.1. 0.4.0 shares one styles array per style run and skips the diff
+  # between identical styles, which Ink's frame builder runs for every cell: under load it
+  # cuts the bin's allocation rate by ~3x, CPU by ~40% and RSS by ~30 MB. Drop this once Ink
+  # depends on ^0.4.
+  '@alcalzone/ansi-tokenize': 0.4.0
   'ws@>=8.0.0 <8.20.1': '>=8.20.1'

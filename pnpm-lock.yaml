@@ -163,6 +163,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  '@alcalzone/ansi-tokenize': 0.4.0
   ws@>=8.0.0 <8.20.1: '>=8.20.1'
 
 importers:
@@ -211,9 +212,9 @@ importers:
 
 packages:
 
-  '@alcalzone/ansi-tokenize@0.3.1':
-    resolution: {integrity: sha512-cUD0PT0YX+rImRhfn7BfMRduP/tX/Zqt/N0dHlAyn2RlcJssCb5KsCJkhln61eh9vuJDkH8wKn3L8zJzzWXPFg==}
-    engines: {node: '>=18'}
+  '@alcalzone/ansi-tokenize@0.4.0':
+    resolution: {integrity: sha512-sx4721JqvDShVTj+WbVEQ6fU3PQC21QDV3eJ1V5XHxAlsggl12Co1R2wTrDFzpq+XqT1Y5YVeaVNoeUeDs7lPg==}
+    engines: {node: '>=22'}
 
   '@babel/helper-string-parser@7.29.7':
     resolution: {integrity: sha512-Pb5ijPrZ89GDH8223L4UP8i6QApWxs04RbPQJTeWDV0/keR2E36MeKnyr6LYmUUvqRRI+Iv87SuF1W6ErINzYw==}
@@ -1685,9 +1686,9 @@ packages:
 
 snapshots:
 
-  '@alcalzone/ansi-tokenize@0.3.1':
+  '@alcalzone/ansi-tokenize@0.4.0':
     dependencies:
-      ansi-styles: 6.2.3
+      ansi-styles: 7.0.0
       is-fullwidth-code-point: 5.1.0
 
   '@babel/helper-string-parser@7.29.7': {}
@@ -2325,7 +2326,7 @@ snapshots:
 
   ink@8.0.0(@types/react@19.3.3)(react@19.3.1):
     dependencies:
-      '@alcalzone/ansi-tokenize': 0.3.1
+      '@alcalzone/ansi-tokenize': 0.4.0
       ansi-escapes: 7.3.0
       ansi-styles: 7.0.0
       auto-bind: 5.0.1
