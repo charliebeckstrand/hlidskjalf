@@ -158,7 +158,7 @@ let store: Store
 
 /** A process's held log lines, oldest first. */
 function logs(name: string): string[] {
-	return store.getLog(name)?.toArray() ?? []
+	return store.getLog(name)?.slice() ?? []
 }
 
 function get(name: string): ProcessRow | undefined {

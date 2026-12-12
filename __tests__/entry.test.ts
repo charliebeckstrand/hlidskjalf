@@ -17,7 +17,7 @@ describe('createEntry', () => {
 
 		expect(entry.process.status).toBe('pending')
 
-		expect(entry.process.logs.toArray()).toEqual([])
+		expect(entry.process.logs.slice()).toEqual([])
 
 		expect(entry.child).toBeNull()
 
@@ -35,7 +35,7 @@ describe('note', () => {
 
 		note(entry, 'stopping (SIGTERM)...')
 
-		expect(entry.process.logs.toArray()).toEqual(['[hlidskjalf] stopping (SIGTERM)...'])
+		expect(entry.process.logs.slice()).toEqual(['[hlidskjalf] stopping (SIGTERM)...'])
 	})
 })
 

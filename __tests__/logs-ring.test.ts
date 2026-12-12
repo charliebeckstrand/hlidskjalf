@@ -23,7 +23,7 @@ describe('createLogRing', () => {
 
 		expect(ring.total).toBe(3)
 
-		expect(ring.toArray()).toEqual(['line 0', 'line 1', 'line 2'])
+		expect(ring.slice()).toEqual(['line 0', 'line 1', 'line 2'])
 	})
 
 	it('evicts the oldest lines once full, holding exactly the capacity', () => {
@@ -33,7 +33,7 @@ describe('createLogRing', () => {
 
 		expect(ring.total).toBe(12)
 
-		expect(ring.toArray()).toEqual(['line 7', 'line 8', 'line 9', 'line 10', 'line 11'])
+		expect(ring.slice()).toEqual(['line 7', 'line 8', 'line 9', 'line 10', 'line 11'])
 	})
 
 	it('slices relative to the oldest held line across the wrap point', () => {
@@ -75,13 +75,13 @@ describe('createLogRing', () => {
 
 		expect(ring.size).toBe(0)
 
-		expect(ring.toArray()).toEqual([])
+		expect(ring.slice()).toEqual([])
 
 		expect(ring.total).toBe(12)
 
 		ring.push('after')
 
-		expect(ring.toArray()).toEqual(['after'])
+		expect(ring.slice()).toEqual(['after'])
 
 		expect(ring.total).toBe(13)
 	})
