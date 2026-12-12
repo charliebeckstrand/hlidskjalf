@@ -1,5 +1,6 @@
 import { Box, Text } from 'ink'
 import { useTerminalSize } from '../../hooks/index.js'
+import { supportsSuspend } from '../../platform/index.js'
 import { colors, HINTS } from '../../ui/index.js'
 import { Cell, Panel } from '../primitives/index.js'
 import { Header } from './header.js'
@@ -8,7 +9,8 @@ import { Header } from './header.js'
 const BINDINGS: ReadonlyArray<readonly [keys: string, action: string]> = [
 	['↑/↓ · j/k', 'Navigate workspaces'],
 	['s', 'Stop / start workspace'],
-	['p', 'Pause / resume workspace'],
+	// Windows can't suspend a process tree; the key only explains that there.
+	...(supportsSuspend() ? [['p', 'Pause / resume workspace'] as const] : []),
 	['x', 'Kill workspace'],
 	['r', 'Restart workspace'],
 	['c', 'Clear logs'],

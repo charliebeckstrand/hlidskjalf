@@ -1243,6 +1243,22 @@ describe('on Windows', () => {
 
 		expect(vi.mocked(process.kill)).not.toHaveBeenCalled()
 	})
+
+	it('explains that pause is unsupported and leaves the process running', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		windowsChild('web')?.out('Watching for changes\n')
+
+		store.pauseProcess('web')
+
+		expect(get('web')?.status).toBe('watching')
+
+		expect(logs('web').at(-1)).toContain("pause isn't supported on Windows")
+
+		expect(hoisted.taskkills).toEqual([])
+	})
 })
 
 describe('dynamic workspaces', () => {
