@@ -42,8 +42,9 @@ Most setups need no changes. Check these if they apply to you:
   `theme` to an object with the colours you want (see
   [Custom theme](https://github.com/charliebeckstrand/hlidskjalf#custom-theme)).
 - **A workspace whose port is taken no longer starts.** It waits in `conflict` until the port
-  frees; press `f` to start it anyway, or set `ports: { web: false }` to skip the check for
-  that workspace (`web` here).
+  frees. Press `f` to start it once anyway; if it then fails to bind, its restart checks the
+  port again and it goes back to `conflict`. Set `ports: { web: false }` to skip the check
+  for a workspace (`web` here).
 - **Workspaces without a URL never go `idle`.** A package's watch build stays `watching`
   through long silences. Workspaces with a URL still go `idle` when it stops answering.
 - **React and Ink are no longer installed with hlidskjalf.** If something in your repo
@@ -88,7 +89,7 @@ Most setups need no changes. Check these if they apply to you:
 - **`niflheim` looks like ice** — its accent moved from cyan to a glacial blue, so it no longer
   reads as a faint variant of the default theme.
 - **Workspace URLs take the theme's colour** — they were drawn in a near-white tint that
-  barely differed between themes; they now use each theme's bright accent so they stand out.
+  barely differed between themes; they now use each theme's accent so they stand out.
 
 ### Removed
 
