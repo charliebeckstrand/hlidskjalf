@@ -1,8 +1,8 @@
 import { createLogRing, MAX_LOGS } from '../logs/index.js'
+import { clearTimer } from '../timers.js'
 import type { Workspace } from '../types.js'
 import { escalateKill, isRunning, killTree } from './children.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
-import { clearTimer } from './utilities.js'
 
 export function createEntry(workspace: Workspace): WorkspaceEntry {
 	return {

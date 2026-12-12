@@ -5,7 +5,6 @@ import {
 	cpuColor,
 	createSpinnerClock,
 	enterAltScreen,
-	every,
 	formatCpu,
 	formatMem,
 	hyperlink,
@@ -247,28 +246,6 @@ describe('enterAltScreen', () => {
 		enterAltScreen(fakeStream(true))
 
 		expect(once).toHaveBeenCalledWith('exit', expect.any(Function))
-	})
-})
-
-describe('timers', () => {
-	afterEach(() => vi.useRealTimers())
-
-	it('every() runs on an interval until cancelled', () => {
-		vi.useFakeTimers()
-
-		const fn = vi.fn()
-
-		const stop = every(1000, fn)
-
-		vi.advanceTimersByTime(3000)
-
-		expect(fn).toHaveBeenCalledTimes(3)
-
-		stop()
-
-		vi.advanceTimersByTime(3000)
-
-		expect(fn).toHaveBeenCalledTimes(3)
 	})
 })
 

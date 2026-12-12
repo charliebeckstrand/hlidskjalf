@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearTimer, createUnrefTimer } from '../src/store/utilities.js'
+import { clearTimer, createUnrefTimer, every } from '../src/timers.js'
 
 describe('createUnrefTimer', () => {
 	afterEach(() => vi.useRealTimers())
@@ -52,5 +52,27 @@ describe('clearTimer', () => {
 
 	it('is a no-op on a null handle', () => {
 		expect(clearTimer(null)).toBeNull()
+	})
+})
+
+describe('every', () => {
+	afterEach(() => vi.useRealTimers())
+
+	it('runs on an interval until cancelled', () => {
+		vi.useFakeTimers()
+
+		const fn = vi.fn()
+
+		const stop = every(1000, fn)
+
+		vi.advanceTimersByTime(3000)
+
+		expect(fn).toHaveBeenCalledTimes(3)
+
+		stop()
+
+		vi.advanceTimersByTime(3000)
+
+		expect(fn).toHaveBeenCalledTimes(3)
 	})
 })

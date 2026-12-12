@@ -1,5 +1,5 @@
+import { every } from '../timers.js'
 import type { Status } from '../types.js'
-import { every } from '../ui/index.js'
 import { probe } from './probe.js'
 
 /** How often the health sweep runs. */

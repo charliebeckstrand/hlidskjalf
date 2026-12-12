@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearTimers, createEntry, note, withEntry } from '../src/store/entry.js'
 import type { StoreContext, WorkspaceEntry } from '../src/store/types.js'
-import { createUnrefTimer } from '../src/store/utilities.js'
+import { createUnrefTimer } from '../src/timers.js'
 import type { Workspace } from '../src/types.js'
 
 const WS: Workspace = { name: 'web', kind: 'app', deps: [] }

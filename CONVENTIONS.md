@@ -22,7 +22,7 @@ The store has no class. It is a mutable `StoreContext` passed as the first argum
 
 Side-effecting loops (`createMeter`, `createHeartbeat`) take a `*Deps` object of callbacks rather than reaching into the store, so their tests can drive them in isolation.
 
-Timers that outlive a single tick are `unref()`'d (`createUnrefTimer`), so a pending timer never keeps the process alive past shutdown. Clear a stored handle with `entry.x = clearTimer(entry.x)`.
+Timers that outlive a single tick are `unref()`'d through `src/timers.ts` (`createUnrefTimer`, `every`), so a pending timer never keeps the process alive past shutdown. Clear a stored handle with `entry.x = clearTimer(entry.x)`.
 
 ## Types
 
