@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Installs only itself** — React and Ink are bundled into the bin, but they were also
-  listed as dependencies, so installing hlidskjalf pulled in 38 packages (about 25 MB) that
+  listed as dependencies, so installing hlidskjalf pulled in about 40 packages (25 MB) that
   nothing loaded. They're now build-time only, which brings an install down to about 0.5 MB.
 
 ### Removed
