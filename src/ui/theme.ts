@@ -74,11 +74,11 @@ export const themes = {
 		url: '#FCBB8D',
 		...SHARED,
 	},
-	// Realm of the dead — muted ash greys.
+	// Realm of the dead — muted slate greys.
 	helheim: {
-		accent: '#9CA3AF',
-		accentBright: '#D1D5DB',
-		url: '#D1D5DB',
+		accent: '#64748B',
+		accentBright: '#94A3B8',
+		url: '#94A3B8',
 		...SHARED,
 	},
 } as const satisfies Record<string, ColorPalette>
