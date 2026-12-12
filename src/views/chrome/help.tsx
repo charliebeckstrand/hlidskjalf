@@ -32,7 +32,7 @@ export function Help({ title }: { title: string }) {
 			<Header title={title} columns={columns} hints={HINTS} />
 			<Panel alignSelf="flex-start" marginX={1} marginTop={1} paddingX={2} paddingY={1}>
 				<Box marginBottom={1}>
-					<Text color={colors.accentBright} bold>
+					<Text color={colors.accent} bold>
 						Keybindings
 					</Text>
 				</Box>

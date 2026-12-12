@@ -47,7 +47,7 @@ export const Header = memo(function Header({
 			<Box gap={2}>
 				<Box flexShrink={0} gap={1}>
 					<Text color={dotColor}>{dotGlyph}</Text>
-					<Text color={colors.accentBright} bold>
+					<Text color={colors.accent} bold>
 						{title}
 					</Text>
 				</Box>

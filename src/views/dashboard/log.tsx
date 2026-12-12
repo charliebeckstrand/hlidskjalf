@@ -46,7 +46,7 @@ export const Log = memo(
 		return (
 			<Panel height={height + LOG_PANEL_FRAME_ROWS} marginX={1} marginTop={1}>
 				<Box marginBottom={1}>
-					<Text color={colors.accentBright} bold>
+					<Text color={colors.accent} bold>
 						Logs
 					</Text>
 					{!atBottom && (
