@@ -100,6 +100,30 @@ re-runs discovery: new workspaces start automatically and removed ones are
 stopped and dropped from the dashboard. Pass `--watch=false` (or set
 `watch: false`) to turn this off.
 
+## Port conflicts
+
+Before starting a workspace, hlidskjalf checks whether something already
+listens on its port. If something does, the workspace waits with the status
+`conflict`, and the URL column shows who holds the port, such as
+`:3000 in use by node (pid 4123)` or `:3000 in use by workspace api`. The
+log panel shows the holder's full command line. hlidskjalf checks again every
+2 seconds and starts the workspace once the port is free. Press `f` to start it
+anyway.
+
+A workspace's port comes from, in order:
+
+1. The `ports` config key: `ports: { web: 3000 }`. Set a workspace to `false`
+   to skip the check for it.
+2. Its `dev` script: `--port 3000`, `-p 3000`, or `PORT=3000 …`.
+3. `PORT` in its `.env.development.local`, `.env.local`, `.env.development` or
+   `.env`.
+4. The port it served on, or failed to bind with `EADDRINUSE`, earlier in the
+   session, so restarts and crash respawns are checked too.
+
+A workspace with no known port starts at once, as before. The holder is looked
+up through `/proc` on Linux and `lsof` on macOS. Elsewhere the conflict is
+shown without a holder.
+
 ## Controls
 
 | Key | Action |
@@ -109,6 +133,7 @@ stopped and dropped from the dashboard. Pass `--watch=false` (or set
 | `p` | Pause the selected workspace with `SIGSTOP` (or resume it with `SIGCONT`); not on Windows |
 | `x` | Force-kill the selected workspace with `SIGKILL`, without restarting it |
 | `r` | Restart the selected workspace |
+| `f` | Start a workspace waiting on a port conflict anyway |
 | `c` | Clear the logs for the selected workspace |
 | `PgUp` / `PgDn` | Scroll the log panel up / down a page |
 | `Home` / `End` | Jump to the oldest / newest log line |
@@ -126,6 +151,7 @@ also stops the server it spawned. On Windows:
 - Pause (`p`) isn't available, because Windows has no `SIGSTOP`.
 - CPU and memory come from `Win32_Process` through one long-lived PowerShell process;
   memory is the working set.
+- Port conflicts are detected, but the process holding the port isn't named yet.
 
 ## License
 

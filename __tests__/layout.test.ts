@@ -5,6 +5,7 @@ import {
 	logPanelHeight,
 	nameColumnWidth,
 	overallActivity,
+	rowDetail,
 	urlContentWidth,
 } from '../src/layout.js'
 import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
@@ -48,6 +49,31 @@ describe('urlContentWidth', () => {
 		const longest = 'http://localhost:3000'
 
 		expect(urlContentWidth([proc('a', 'http://x:80'), proc('web', longest)])).toBe(longest.length)
+	})
+})
+
+describe('rowDetail', () => {
+	it('shows the URL, or the conflict while the row is held in conflict', () => {
+		const row = proc('web', 'http://localhost:3000')
+
+		expect(rowDetail(row)).toEqual({ url: 'http://localhost:3000' })
+
+		const held = {
+			...row,
+			status: 'conflict' as const,
+			conflict: { port: 3000, holder: 'node (pid 7)' },
+		}
+
+		expect(rowDetail(held)).toEqual({ conflict: ':3000 in use by node (pid 7)' })
+
+		// A stale conflict on a row that has since moved on is not shown.
+		expect(rowDetail({ ...held, status: 'stopped' })).toEqual({ url: 'http://localhost:3000' })
+	})
+
+	it('sizes the URL column for conflict text', () => {
+		const held = { ...proc('web'), status: 'conflict' as const, conflict: { port: 3000 } }
+
+		expect(urlContentWidth([held, proc('api', 'http://x:80')])).toBe(':3000 in use'.length)
 	})
 })
 

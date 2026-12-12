@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Port conflicts are caught before an app starts** — if something already listens on a
+  workspace's port, the workspace waits in a new `conflict` status instead of crashing into
+  the restart loop. The dashboard shows who holds the port, and the workspace starts by
+  itself once the port is free. Press `f` to start it anyway. The port comes from the new
+  `ports` config key, the `dev` script (`--port`, `-p`, `PORT=`), the workspace's `.env`
+  files, or the port it used earlier in the session.
+
 ### Changed
 
 - **Installs only itself** — React and Ink are bundled into the bin, but they were also

@@ -129,6 +129,7 @@ export function resolveOptions(argv: string[], config: Config, root: string): Re
 			showMetrics: flags.metrics ?? config.metrics ?? false,
 			watch: flags.watch ?? config.watch ?? true,
 			theme: flagTheme ?? config.theme ?? DEFAULT_THEME,
+			ports: config.ports ?? {},
 		},
 		warnings,
 	}

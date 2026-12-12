@@ -14,6 +14,7 @@ function rowMatches(row: ProcessRow, proc: WorkspaceProcess): boolean {
 		row.workspace === proc.workspace &&
 		row.status === proc.status &&
 		row.url === proc.url &&
+		row.conflict === proc.conflict &&
 		row.metrics?.cpu === proc.metrics?.cpu &&
 		row.metrics?.mem === proc.metrics?.mem
 	)
@@ -42,7 +43,13 @@ export function getSnapshot(ctx: StoreContext): readonly ProcessRow[] {
 		rows.push(
 			prior && rowMatches(prior, proc)
 				? prior
-				: { workspace: proc.workspace, status: proc.status, url: proc.url, metrics: proc.metrics },
+				: {
+						workspace: proc.workspace,
+						status: proc.status,
+						url: proc.url,
+						conflict: proc.conflict,
+						metrics: proc.metrics,
+					},
 		)
 	}
 

@@ -13,11 +13,14 @@ export type Status =
 	| 'idle'
 	| 'paused'
 	| 'timeout'
+	| 'conflict'
 
 export interface Workspace {
 	name: string
 	kind: WorkspaceKind
 	deps: string[]
+	/** The port its `dev` script or dotenv files pin, if any. See `declaredPort`. */
+	port?: number
 }
 
 export interface Metrics {
@@ -25,11 +28,20 @@ export interface Metrics {
 	mem: number
 }
 
+/** A port a workspace needs that something else already holds. Immutable; replaced on change. */
+export interface PortConflict {
+	port: number
+	/** Who holds it, short enough for a table cell (`node (pid 4123)`, `workspace api`). */
+	holder?: string
+}
+
 /** The store's live, mutable record for one supervised process. */
 export interface WorkspaceProcess {
 	workspace: Workspace
 	status: Status
 	url?: string
+	/** Set while the process waits in `conflict` for its port to free. */
+	conflict?: PortConflict
 	logs: LogRing
 	metrics?: Metrics
 }
@@ -52,4 +64,6 @@ export interface Options {
 	showMetrics: boolean
 	watch: boolean
 	theme: ThemeName
+	/** Port overrides per workspace name; `false` skips the port check. From config only. */
+	ports: Readonly<Record<string, number | false>>
 }

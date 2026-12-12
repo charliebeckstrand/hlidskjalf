@@ -26,6 +26,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys. |
 | `platform/` | OS differences in launching and killing process trees: `cmd.exe` invocation of `.cmd` shims and `taskkill /T` on Windows, process groups and negative-pid signals on POSIX, suspend support. |
 | `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
+| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS; the one per-OS seam). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
@@ -45,7 +46,8 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `types.ts` | `Store` (public surface), `StoreContext`, per-workspace `WorkspaceEntry`. |
 | `lifecycle.ts` | `start` (discover, register, spawn, arm heartbeat, meter and watcher), `shutdown`, `killAllSync` exit backstop. |
 | `spawn.ts` | Child spawn, stdio wiring, line → status pipeline, startup timeout, crash restart with exponential backoff. |
-| `control.ts` | User actions: stop, restart, pause/resume (`SIGSTOP`/`SIGCONT`), kill, clear logs. |
+| `control.ts` | User actions: stop, restart, pause/resume (`SIGSTOP`/`SIGCONT`), kill, start anyway, clear logs. |
+| `preflight.ts` | Port check before a spawn: resolve the port (config, declared, last seen), hold in `conflict` while it's taken, name the holder, retry until it frees. |
 | `reconcile.ts` | Add, remove and update workspaces as the watcher rediscovers them. |
 | `status.ts` | `setStatus` and dependent notification when a package errors. |
 | `snapshot.ts` | Row snapshot rebuild with per-row reuse, `getLog`, `subscribe`, `markChanged` (a row changed) vs `markLogChanged` (only a log did). |
@@ -58,7 +60,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 
 ## Status model
 
-`Status` values are `pending` → `building` → `watching` or `ready`. The other states are `error` (a log line or an exhausted restart budget), `timeout` (no ready or watching state within `STARTUP_TIMEOUT_MS`), `idle` (heartbeat found the server quiet and unreachable), `paused`, and `stopped`. An error set by a log line clears on a good status line, or on ordinary output arriving `ERROR_RECOVERY_MS` after the last error line.
+`Status` values are `pending` → `building` → `watching` or `ready`. The other states are `error` (a log line or an exhausted restart budget), `timeout` (no ready or watching state within `STARTUP_TIMEOUT_MS`), `idle` (heartbeat found the server quiet and unreachable), `paused`, `stopped`, and `conflict` (not started yet because something else holds its port; retried every `PORT_RETRY_MS`). An error set by a log line clears on a good status line, or on ordinary output arriving `ERROR_RECOVERY_MS` after the last error line.
 
 ## Tooling
 

@@ -23,6 +23,15 @@ export interface WorkspaceEntry {
 	onClose: (() => void) | null
 	/** Status held before a SIGSTOP pause, to restore on resume; null when not paused. */
 	pausedFrom: Status | null
+	/** The port the process last reported, by URL or by failing to bind it; null until then. */
+	seenPort: number | null
+	/**
+	 * Generation of the port check in flight. Bumped to cancel one: a check that finds it
+	 * changed when its probe resolves drops its result.
+	 */
+	portCheck: number
+	/** Re-check while held in `conflict`. */
+	portRetryTimer: ReturnType<typeof setTimeout> | null
 }
 
 export interface Store {
@@ -55,6 +64,8 @@ export interface Store {
 	resumeProcess(name: string): void
 	/** Force-kill a process immediately (SIGKILL), skipping the SIGTERM grace period; no restart. */
 	killProcess(name: string): void
+	/** Start a process held in `conflict` without waiting for its port to free. */
+	startAnyway(name: string): void
 	clearLogs(name: string): void
 }
 
@@ -90,4 +101,6 @@ export interface StoreContext {
 	readonly filter?: string[]
 	readonly metricsEnabled: boolean
 	readonly watchEnabled: boolean
+	/** Port overrides from config; `false` skips the check for that workspace. */
+	readonly ports: Readonly<Record<string, number | false>>
 }

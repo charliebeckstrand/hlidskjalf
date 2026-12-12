@@ -191,6 +191,8 @@ export function App({ options }: Props) {
 				store.killProcess(name)
 			} else if (input === 'r') {
 				store.restartProcess(name)
+			} else if (input === 'f') {
+				store.startAnyway(name)
 			} else if (input === 'c') {
 				store.clearLogs(name)
 			}

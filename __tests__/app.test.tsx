@@ -24,6 +24,7 @@ const mock = vi.hoisted(() => {
 		pauseProcess: vi.fn(),
 		resumeProcess: vi.fn(),
 		killProcess: vi.fn(),
+		startAnyway: vi.fn(),
 		clearLogs: vi.fn(),
 	}
 
@@ -39,6 +40,7 @@ const options: Options = {
 	showMetrics: false,
 	watch: false,
 	theme: 'bifrost',
+	ports: {},
 }
 
 const ARROW_UP = '\u001B[A'
@@ -252,6 +254,10 @@ describe('process controls', () => {
 		await press('c')
 
 		expect(mock.store.clearLogs).toHaveBeenCalledWith('alpha')
+
+		await press('f')
+
+		expect(mock.store.startAnyway).toHaveBeenCalledWith('alpha')
 	})
 
 	it('stops a running process and restarts a stopped one', async () => {

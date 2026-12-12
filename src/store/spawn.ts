@@ -2,6 +2,7 @@ import { type ChildProcess, spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 import { parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
 import { ownGroupOptions, resolveInvocation } from '../platform/index.js'
+import { addressInUsePort } from '../ports/index.js'
 import { clearTimer, createUnrefTimer } from '../timers.js'
 import type { Workspace } from '../types.js'
 import { truncate } from '../utilities.js'
@@ -18,6 +19,7 @@ import {
 import { note } from './entry.js'
 import { safeEnv } from './env.js'
 import { createLineBuffer } from './lines.js'
+import { holdForPort } from './preflight.js'
 import { markChanged, markLogChanged } from './snapshot.js'
 import { setStatus } from './status.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
@@ -31,13 +33,26 @@ function isStaleChild(ctx: StoreContext, name: string, child: ChildProcess): boo
 	return ctx.entries.get(name)?.child !== child
 }
 
-export function spawnWorkspace(ctx: StoreContext, workspace: Workspace): void {
+export function spawnWorkspace(
+	ctx: StoreContext,
+	workspace: Workspace,
+	{ portChecked = false }: { portChecked?: boolean } = {},
+): void {
 	const entry = ctx.entries.get(workspace.name)
 
 	// Spawn only into a tracked entry with no live child. A child with no entry is owned by
 	// nothing — shutdown walks the entries, so it would outlive hlidskjalf holding its port —
 	// and a second child beside a live one strands the first as a stale, never-reaped group.
 	if (ctx.stopping || !entry || isRunning(entry.child)) return
+
+	// A workspace with a known port starts only once nothing else holds it; the check calls
+	// back here, marked checked, when the port is free.
+	if (
+		!portChecked &&
+		holdForPort(ctx, entry, () => spawnWorkspace(ctx, workspace, { portChecked: true }))
+	) {
+		return
+	}
 
 	const { file, args, options } = resolveInvocation('pnpm', [
 		'--filter',
@@ -197,7 +212,17 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 
 	if (proc.status === 'idle') proc.status = entry.lastGoodStatus ?? 'ready'
 
-	const { status, url } = parseLine(stripAnsi(line))
+	const plain = stripAnsi(line)
+
+	const { status, url } = parseLine(plain)
+
+	// A failed bind names the port the process wants, so its respawn is checked against it even
+	// when nothing declared one. The substring gate keeps the regex off ordinary lines.
+	if (plain.includes('in use') || plain.includes('EADDRINUSE')) {
+		const busyPort = addressInUsePort(plain)
+
+		if (busyPort !== undefined) entry.seenPort = busyPort
+	}
 
 	if (status === 'error') {
 		entry.errorLineAt = now
@@ -225,7 +250,11 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 		proc.status = entry.lastGoodStatus ?? 'ready'
 	}
 
-	if (url) proc.url = url
+	if (url) {
+		proc.url = url
+
+		entry.seenPort = Number.parseInt(new URL(url).port, 10)
+	}
 
 	// Most lines change nothing but the log. Only a status or URL change touches a dashboard
 	// row, so only that rebuilds the rows.

@@ -1,3 +1,4 @@
+import type { PortConflict } from '../types.js'
 import { colors } from './theme.js'
 
 /**
@@ -31,4 +32,9 @@ export function memColor(bytes: number): string {
 /** Colour for a CPU cell, flipping to error once a workspace nears a full core. */
 export function cpuColor(cpu: number): string {
 	return cpu > 80 ? colors.error : colors.muted
+}
+
+/** A port conflict for the URL column: `:3000 in use by node (pid 4123)`. */
+export function formatConflict({ port, holder }: PortConflict): string {
+	return holder === undefined ? `:${port} in use` : `:${port} in use by ${holder}`
 }

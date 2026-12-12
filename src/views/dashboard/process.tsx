@@ -57,6 +57,7 @@ export const Process = memo(function Process({
 	kind,
 	status,
 	url,
+	conflict,
 	cpu,
 	mem,
 	selected,
@@ -68,6 +69,8 @@ export const Process = memo(function Process({
 	kind: WorkspaceKind
 	status: Status
 	url?: string
+	/** Port conflict text, shown in the URL column in place of a URL. */
+	conflict?: string
 	cpu?: number
 	mem?: number
 	selected: boolean
@@ -95,6 +98,13 @@ export const Process = memo(function Process({
 				</Text>
 			</Cell>
 			{showMetrics && <MetricsCells cpu={cpu} mem={mem} />}
+			{conflict && urlWidth > 0 && (
+				<Cell width={urlWidth}>
+					<Text color={colors.warning} wrap="truncate">
+						{conflict}
+					</Text>
+				</Cell>
+			)}
 			{url && urlWidth > 0 && (
 				<Cell width={urlWidth}>
 					{/* Pre-truncate before wrapping in OSC 8: Ink's truncator isn't link-aware

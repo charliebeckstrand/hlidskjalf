@@ -230,6 +230,22 @@ describe('discoverWorkspaces', () => {
 		expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'web', kind: 'app', deps: ['utils'] }])
 	})
 
+	it('records the port a dev script pins', () => {
+		createWorkspace('apps', 'web', { name: 'web', scripts: { dev: 'next dev -p 3001' } })
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'web', kind: 'app', deps: [], port: 3001 }])
+	})
+
+	it("records PORT from the workspace's dotenv file", () => {
+		createWorkspace('services', 'api', { name: 'api', scripts: { dev: 'tsx watch src' } })
+
+		fs.writeFileSync(join(tmpDir, 'services', 'api', '.env'), 'PORT=4000\n')
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([
+			{ name: 'api', kind: 'service', deps: [], port: 4000 },
+		])
+	})
+
 	it('skips a workspace whose package.json is unreadable JSON', () => {
 		const wsDir = join(tmpDir, 'packages', 'x')
 
