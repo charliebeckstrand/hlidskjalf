@@ -100,7 +100,7 @@ export const Log = memo(
 										// biome-ignore lint/suspicious/noArrayIndexKey: segments are positional and rebuilt together
 										key={i}
 										inverse
-										color={row.id === current ? colors.warning : colors.accentBright}
+										color={row.id === current ? colors.warning : colors.accent}
 									>
 										{segment.text}
 									</Text>
