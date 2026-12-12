@@ -1,7 +1,7 @@
 /**
  * The periodic + event-driven poll loop the store owns. `createMeter` wraps the pure
  * parsers/maths from {@link ./parse.ts} so the store can sample per-workspace CPU and
- * memory without itself touching `/proc` or `ps`.
+ * memory without itself touching `/proc`, `ps` or the Windows process table.
  */
 
 import { execFile, execFileSync } from 'node:child_process'
@@ -12,10 +12,13 @@ import type { Metrics } from '../types.js'
 import {
 	collectDescendants,
 	cpuPercentFromTicks,
+	type PsStat,
 	parseProcStat,
 	parsePsOutput,
+	parseWin32Processes,
 	sumTickDeltas,
 } from './parse.js'
+import { createProcessTable, type ProcessTable } from './windows.js'
 
 /** Periodic fallback poll interval. */
 const METRICS_INTERVAL_MS = 3_000
@@ -24,7 +27,7 @@ const METRICS_INTERVAL_MS = 3_000
 // by tick-granularity noise, so never sample faster than this even when request() asks.
 const MIN_METRICS_INTERVAL_MS = 1_000
 
-/** Hard cap on the `ps` call so a wedged process table can't stall the poll. */
+/** Cap on one `ps` call or Windows process-table query, so a wedged one can't stall the poll. */
 const PS_TIMEOUT_MS = 5_000
 
 /** Default page size assumed when the kernel's can't be read. */
@@ -253,8 +256,9 @@ export function createMeter(deps: MeterDeps): Meter {
 
 	/**
 	 * Sample every root's tree against a parent→children map and per-PID stat lookup,
-	 * then notify on any change. The two sources (Linux `/proc`, `ps` elsewhere) differ
-	 * only in how they build `children`/`statOf`; the diff-and-dispatch loop is shared.
+	 * then notify on any change. The sources (Linux `/proc`, the Windows process table, `ps`
+	 * elsewhere) differ only in how they build `children`/`statOf`; the diff-and-dispatch loop
+	 * is shared.
 	 */
 	const collectFrom = (
 		roots: Map<number, string>,
@@ -303,18 +307,42 @@ export function createMeter(deps: MeterDeps): Meter {
 						return
 					}
 
-					const { children, stats } = parsePsOutput(output)
-
-					collectFrom(roots, children, (pid) => {
-						const stat = stats.get(pid)
-
-						return stat ? { ticks: stat.cputimeTicks, rss: stat.rss } : undefined
-					})
+					collectTable(roots, parsePsOutput(output))
 
 					resolve()
 				},
 			)
 		})
+
+	/** Shared by the `ps` and Windows readers, which both yield {@link PsStat} maps. */
+	const collectTable = (
+		roots: Map<number, string>,
+		{ children, stats }: { children: Map<number, number[]>; stats: Map<number, PsStat> },
+	): void => {
+		collectFrom(roots, children, (pid) => {
+			const stat = stats.get(pid)
+
+			return stat ? { ticks: stat.cputimeTicks, rss: stat.rss } : undefined
+		})
+	}
+
+	// Opened on the first Windows sample, closed by stop().
+	let processTable: ProcessTable | null = null
+
+	const collectWindows = async (roots: Map<number, string>): Promise<void> => {
+		processTable ??= createProcessTable()
+
+		let rows: string
+
+		try {
+			rows = await processTable.read(PS_TIMEOUT_MS)
+		} catch {
+			// The session failed or timed out; it reopens on the next sample.
+			return
+		}
+
+		if (!stopped) collectTable(roots, parseWin32Processes(rows))
+	}
 
 	const collect = async (): Promise<void> => {
 		// Skip if a previous sample is still draining (a slow ps): overlapping polls would
@@ -331,6 +359,7 @@ export function createMeter(deps: MeterDeps): Meter {
 			if (roots.size === 0) return
 
 			if (process.platform === 'linux') collectProc(roots)
+			else if (process.platform === 'win32') await collectWindows(roots)
 			else await collectPs(roots)
 		} finally {
 			sampling = false
@@ -370,6 +399,10 @@ export function createMeter(deps: MeterDeps): Meter {
 			stopped = true
 
 			timer = clearTimer(timer)
+
+			processTable?.close()
+
+			processTable = null
 		},
 	}
 }

@@ -29,7 +29,7 @@ export interface Invocation {
 const CMD_SAFE_ARG = /^[\w@./~:=-]+$/
 
 /** `%SystemRoot%\System32`, for resolving system binaries without trusting `PATH`. */
-function system32(): string {
+export function system32(): string {
 	return `${process.env.SystemRoot ?? 'C:\\Windows'}\\System32`
 }
 

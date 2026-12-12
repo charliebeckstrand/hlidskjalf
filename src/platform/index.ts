@@ -14,4 +14,5 @@ export {
 	ownGroupOptions,
 	resolveInvocation,
 	supportsSuspend,
+	system32,
 } from './process.js'
