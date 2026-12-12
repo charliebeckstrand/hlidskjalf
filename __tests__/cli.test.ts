@@ -20,6 +20,7 @@ describe('resolveOptions', () => {
 				showMetrics: false,
 				watch: true,
 				theme: 'bifrost',
+				ports: {},
 			},
 			warnings: [],
 		})
@@ -32,9 +33,11 @@ describe('resolveOptions', () => {
 			metrics: true,
 			watch: false,
 			theme: 'muspelheim',
+			ports: { web: 3000 },
 		} as const
 
 		expect(resolve([], config).options).toMatchObject({
+			ports: { web: 3000 },
 			order: 'run',
 			title: 'Cfg',
 			showMetrics: true,

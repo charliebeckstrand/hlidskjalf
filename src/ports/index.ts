@@ -7,5 +7,5 @@
 
 export { declaredPort } from './declared.js'
 export { findListener } from './owner.js'
-export type { Listener } from './parse.js'
+export { type Listener, parsePort } from './parse.js'
 export { isPortInUse } from './probe.js'

@@ -8,9 +8,10 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { sanitizeForDisplay } from '../logs/index.js'
+import { parsePort } from '../ports/index.js'
 import { parseTheme } from '../ui/index.js'
 import { isPlainObject } from '../utilities.js'
-import { normalizeFilters } from '../workspaces.js'
+import { isValidPackageName, normalizeFilters } from '../workspaces.js'
 import type { Config } from './types.js'
 
 /**
@@ -59,7 +60,32 @@ function validate(raw: unknown, source: string): Config {
 
 	if (theme) config.theme = theme
 
+	const ports = validatePorts(raw.ports)
+
+	if (ports) config.ports = ports
+
 	return config
+}
+
+/**
+ * Keep the `ports` entries whose key is a valid package name and whose value is a port
+ * (1–65535) or `false`. Undefined when none survive.
+ */
+function validatePorts(raw: unknown): Record<string, number | false> | undefined {
+	if (!isPlainObject(raw)) return undefined
+
+	const ports: Record<string, number | false> = {}
+
+	for (const [name, value] of Object.entries(raw)) {
+		if (!isValidPackageName(name)) continue
+
+		if (value === false) ports[name] = false
+		else if (Number.isInteger(value) && parsePort(String(value)) !== undefined) {
+			ports[name] = value as number
+		}
+	}
+
+	return Object.keys(ports).length > 0 ? ports : undefined
 }
 
 /** Read and validate the `hlidskjalf` key from the root package.json, if present. */

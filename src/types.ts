@@ -54,4 +54,6 @@ export interface Options {
 	showMetrics: boolean
 	watch: boolean
 	theme: ThemeName
+	/** Port overrides per workspace name; `false` skips the port check. From config only. */
+	ports: Readonly<Record<string, number | false>>
 }

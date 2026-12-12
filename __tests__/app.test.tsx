@@ -39,6 +39,7 @@ const options: Options = {
 	showMetrics: false,
 	watch: false,
 	theme: 'bifrost',
+	ports: {},
 }
 
 const ARROW_UP = '\u001B[A'

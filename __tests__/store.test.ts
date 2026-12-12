@@ -180,6 +180,7 @@ function makeStore(opts: Partial<Options> = {}): Store {
 		showMetrics: false,
 		watch: false,
 		theme: 'bifrost',
+		ports: {},
 		...opts,
 	})
 }
