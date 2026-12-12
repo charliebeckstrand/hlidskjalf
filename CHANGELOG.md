@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `node_modules` instead of bundled. The bin now inlines `NODE_ENV=production` and bundles
   the JSX runtime, which cuts CPU under heavy log output and shrinks the bin from 689 KB
   to 419 KB.
+- **Log panel spacing** — the panel's box was one row shorter than its contents, so the
+  blank row under the "Logs" label was squeezed out and the panel stopped a row short of the
+  space the layout set aside for it.
 
 ## [0.4.6]
 

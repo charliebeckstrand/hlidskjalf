@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
 	columnWidths,
+	LOG_PANEL_FRAME_ROWS,
 	logPanelHeight,
 	nameColumnWidth,
 	overallActivity,
@@ -122,7 +123,8 @@ describe('logPanelHeight', () => {
 
 		const count = 4
 
-		const total = 4 + 2 + count + (logPanelHeight(rows, count) + 4)
+		// Header, table header, process rows, then the panel's top margin and its framed box.
+		const total = 4 + 2 + count + 1 + logPanelHeight(rows, count) + LOG_PANEL_FRAME_ROWS
 
 		expect(total).toBeLessThanOrEqual(rows - 1)
 	})
