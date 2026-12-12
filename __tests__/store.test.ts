@@ -2677,6 +2677,16 @@ describe('child output and teardown edges', () => {
 
 		await store.start()
 
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('unreachable')
+			}),
+		)
+
+		// Only a process with a URL is idled: the heartbeat probes it and finds it unreachable.
+		childFor('web')?.out('Local: http://localhost:3000\n')
+
 		childFor('web')?.out('Watching for changes\n')
 
 		await vi.advanceTimersByTimeAsync(310_000)
