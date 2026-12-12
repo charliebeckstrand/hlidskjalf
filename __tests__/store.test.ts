@@ -2385,6 +2385,31 @@ describe('port conflicts', () => {
 		expect(hoisted.lookups.current).toBe(0)
 	})
 
+	it('notes a sibling holding the port once, not on every retry', async () => {
+		vi.useFakeTimers()
+
+		hoisted.discovered.current = [WEB_3000, { ...API, port: 3000 }]
+
+		store = makeStore()
+
+		await store.start()
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		const held = spawnCount('web') === 1 ? 'api' : 'web'
+
+		const notes = () => logs(held).filter((l) => l.includes('in use by')).length
+
+		expect(notes()).toBe(1)
+
+		// The sibling keeps running, so each retry finds the same holder and stays quiet.
+		await vi.advanceTimersByTimeAsync(6000)
+
+		expect(get(held)?.status).toBe('conflict')
+
+		expect(notes()).toBe(1)
+	})
+
 	it('reports an unknown holder when the lookup finds no listener', async () => {
 		hoisted.discovered.current = [WEB_3000]
 
@@ -2777,5 +2802,64 @@ describe('child output and teardown edges', () => {
 		store.startAnyway('web')
 
 		expect(spawnCount('web')).toBe(0)
+	})
+	it('keeps the port it knows when an in-use line names none', async () => {
+		vi.useFakeTimers()
+
+		store = makeStore()
+
+		await store.start()
+
+		const child = childFor('web')
+
+		child?.out('Local: http://localhost:3000\n')
+
+		child?.out('Error: listen EADDRINUSE\n')
+
+		child?.exit(1)
+
+		hoisted.busyPorts.add(3000)
+
+		// The respawn is still checked against the port the URL named.
+		await vi.advanceTimersByTimeAsync(1000)
+
+		expect(get('web')?.status).toBe('conflict')
+
+		expect(get('web')?.conflict?.port).toBe(3000)
+	})
+
+	it('picks up a URL that changes while the status stays the same', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = childFor('web')
+
+		child?.out('Local: http://localhost:3000\n')
+
+		child?.out('Local: http://localhost:3001\n')
+
+		expect(get('web')?.status).toBe('ready')
+
+		expect(get('web')?.url).toBe('http://localhost:3001')
+	})
+
+	it('stops owning a child that failed to spawn', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = childFor('web') as InstanceType<typeof hoisted.FakeChild>
+
+		// ENOENT: the spawn never ran, so there is no pid and no group to kill later.
+		Object.assign(child, { pid: undefined })
+
+		child.emit('error', new Error('spawn pnpm ENOENT'))
+
+		expect(get('web')?.status).toBe('error')
+
+		store.killAllSync()
+
+		expect(child.lastSignal).toBeNull()
 	})
 })

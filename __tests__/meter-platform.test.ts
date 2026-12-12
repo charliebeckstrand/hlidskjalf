@@ -168,6 +168,37 @@ describe('createMeter (ps path)', () => {
 	})
 })
 
+describe('createMeter (ps path, stopped mid-sample)', () => {
+	beforeEach(() => setPlatform('darwin'))
+
+	it('does not re-arm the poll when stopped while a scheduled sample is in flight', async () => {
+		exec.psOutput = ['  PID  PPID    TIME    RSS', '100 1 0:01.00 1024'].join('\n')
+
+		const setMetrics = vi.fn(() => true)
+
+		const meter = createMeter({
+			roots: () => new Map([[100, 'web']]),
+			setMetrics,
+			onChange: () => {},
+		})
+
+		// Hold the next periodic sample's ps open, then stop while it drains.
+		exec.defer = true
+
+		await vi.advanceTimersByTimeAsync(3000)
+
+		const calls = exec.psCalls
+
+		meter.stop()
+
+		exec.pending.shift()?.()
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(exec.psCalls).toBe(calls)
+	})
+})
+
 describe('createMeter (Windows process table)', () => {
 	beforeEach(() => {
 		setPlatform('win32')
