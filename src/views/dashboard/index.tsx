@@ -1,5 +1,5 @@
 import { Box, Text } from 'ink'
-import { useLogScroll, useTerminalSize } from '../../hooks/index.js'
+import { useTerminalSize } from '../../hooks/index.js'
 import {
 	columnWidths,
 	FIXED_COLUMN_WIDTHS,
@@ -9,22 +9,33 @@ import {
 	overallActivity,
 	urlContentWidth,
 } from '../../layout.js'
-import type { WorkspaceProcess } from '../../types.js'
+import type { LogView } from '../../logs/index.js'
+import type { ProcessRow } from '../../types.js'
 import { colors, HINTS } from '../../ui/index.js'
 import { clampIndex } from '../../utilities.js'
 import { Header } from '../chrome/index.js'
 import { Cell } from '../primitives/index.js'
-import { Log } from './log.js'
+import { LogPanel } from './log-panel.js'
 import { Process } from './process.js'
 
 interface Props {
-	processes: WorkspaceProcess[]
+	processes: readonly ProcessRow[]
 	selectedIndex: number
 	title: string
 	showMetrics?: boolean
+	/** Frame-paced change subscription; the log panel listens on it for its own updates. */
+	subscribe: (listener: () => void) => () => void
+	getLog: (name: string) => LogView | undefined
 }
 
-export function Dashboard({ processes, selectedIndex, title, showMetrics = false }: Props) {
+export function Dashboard({
+	processes,
+	selectedIndex,
+	title,
+	showMetrics = false,
+	subscribe,
+	getLog,
+}: Props) {
 	const { columns, rows } = useTerminalSize()
 
 	const activity = overallActivity(processes)
@@ -48,14 +59,6 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 	const safeIndex = clampIndex(selectedIndex, processes.length)
 
 	const selected = processes[safeIndex]
-
-	const logScroll = useLogScroll(
-		selected?.logs.total ?? 0,
-		selected?.logs.size ?? 0,
-		logHeight,
-		selected?.workspace.name ?? '',
-		Boolean(selected),
-	)
 
 	return (
 		// The frame sizes itself to its content. The log panel is given a hard maximum
@@ -119,12 +122,11 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 
 			{/* Log panel — hidden on a terminal too short to give it a usable height. */}
 			{selected && logHeight >= MIN_LOG_PANEL_HEIGHT && (
-				<Log
-					lines={selected.logs.slice(logScroll.start, logScroll.end)}
+				<LogPanel
+					name={selected.workspace.name}
 					height={logHeight}
-					startIndex={selected.logs.total - selected.logs.size + logScroll.start}
-					hiddenCount={selected.logs.size - logScroll.end}
-					atBottom={logScroll.atBottom}
+					subscribe={subscribe}
+					getLog={getLog}
 				/>
 			)}
 		</Box>

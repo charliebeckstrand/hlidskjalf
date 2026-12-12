@@ -25,6 +25,7 @@ export interface Metrics {
 	mem: number
 }
 
+/** The store's live, mutable record for one supervised process. */
 export interface WorkspaceProcess {
 	workspace: Workspace
 	status: Status
@@ -32,6 +33,14 @@ export interface WorkspaceProcess {
 	logs: LogRing
 	metrics?: Metrics
 }
+
+/**
+ * One dashboard row: an immutable copy of the fields the process table shows. The store
+ * hands out a new row object only when one of these fields changes, so a view can compare
+ * rows by reference. Logs aren't part of it: log output changes far more often than any
+ * row, and it reaches the view separately (`Store.getLog`).
+ */
+export type ProcessRow = Readonly<Omit<WorkspaceProcess, 'logs'>>
 
 export type SortOrder = 'alphabetical' | 'run'
 

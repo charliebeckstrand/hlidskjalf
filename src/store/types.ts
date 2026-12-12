@@ -1,7 +1,8 @@
 import type { ChildProcess } from 'node:child_process'
 import type { Heartbeat } from '../health/index.js'
+import type { LogView } from '../logs/index.js'
 import type { Meter } from '../metrics/index.js'
-import type { SortOrder, Status, Workspace, WorkspaceProcess } from '../types.js'
+import type { ProcessRow, SortOrder, Status, Workspace, WorkspaceProcess } from '../types.js'
 import type { Watcher } from '../watcher.js'
 
 export interface WorkspaceEntry {
@@ -26,11 +27,20 @@ export interface WorkspaceEntry {
 
 export interface Store {
 	/**
-	 * The processes in display order, for `useSyncExternalStore`. The array is referentially
-	 * stable between changes and replaced on each; its elements are the store's live process
-	 * records, mutated in place, so readers compare their fields rather than their identity.
+	 * The dashboard rows in display order, for `useSyncExternalStore`. Immutable: the array
+	 * and each row keep their identity until something they show changes, so log output
+	 * alone never produces a new snapshot.
 	 */
-	getSnapshot(): WorkspaceProcess[]
+	getSnapshot(): readonly ProcessRow[]
+	/**
+	 * A process's scrollback. The view reads `revision` to learn whether it changed, then
+	 * slices out the visible window; the lines are never copied per change.
+	 */
+	getLog(name: string): LogView | undefined
+	/**
+	 * Called synchronously on every change, log lines included, so a chatty process calls it
+	 * hundreds of times a second. Keep listeners to setting a flag or arming a timer.
+	 */
 	subscribe(listener: () => void): () => void
 	/** Discover, register, and begin spawning. Resolves false if no workspaces matched. */
 	start(): Promise<boolean>
@@ -63,7 +73,7 @@ export interface StoreContext {
 	/** Display order of workspace names; the snapshot is built from this. */
 	order: string[]
 	listeners: Set<() => void>
-	snapshot: WorkspaceProcess[]
+	snapshot: readonly ProcessRow[]
 	dirty: boolean
 
 	/**

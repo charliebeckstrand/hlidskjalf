@@ -18,7 +18,7 @@ File names are kebab-case. Shared constants are `SCREAMING_SNAKE_CASE`, with a u
 
 Only `src/views/`, `src/hooks/`, `app.tsx` and `index.tsx` import Ink or React. Everything else is plain TypeScript, so it can be unit-tested and benchmarked without a render. Keep logic out of `.tsx` files: put it in a pure module (`layout.ts`, `logs/`, `ui/format.ts`) and call that module from the view. Coverage excludes views and hooks, so logic left there goes untested.
 
-The store has no class. It is a mutable `StoreContext` passed as the first argument to small concern modules (`lifecycle`, `spawn`, `control`, `reconcile`, `status`, `snapshot`). `createStore` binds those modules into the `Store` method surface. To add behaviour, add a function over `ctx` in the module that owns the concern, and expose it on `Store` only if the UI needs it. After a mutation that should re-render, call `markChanged(ctx)`.
+The store has no class. It is a mutable `StoreContext` passed as the first argument to small concern modules (`lifecycle`, `spawn`, `control`, `reconcile`, `status`, `snapshot`). `createStore` binds those modules into the `Store` method surface. To add behaviour, add a function over `ctx` in the module that owns the concern, and expose it on `Store` only if the UI needs it. After a mutation that changes what a dashboard row shows, call `markChanged(ctx)`; after one that only touches a log, call `markLogChanged(ctx)` so the rows aren't rebuilt.
 
 Side-effecting loops (`createMeter`, `createHeartbeat`) take a `*Deps` object of callbacks rather than reaching into the store, so their tests can drive them in isolation.
 

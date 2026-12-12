@@ -1,14 +1,8 @@
 import { useApp, useInput, useStdin } from 'ink'
-import {
-	useCallback,
-	useDeferredValue,
-	useEffect,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
+import { createFrameScheduler } from './ui/index.js'
 import { clampIndex } from './utilities.js'
 import { Help, Loading } from './views/chrome/index.js'
 import { Dashboard } from './views/dashboard/index.js'
@@ -31,41 +25,32 @@ export function App({ options }: Props) {
 
 	const [store] = useState(() => createStore(options))
 
-	// Bridge the external store into React. The store notifies per output line; a chatty
-	// dev server emits hundreds a second, and `useSyncExternalStore` schedules a
-	// synchronous re-render on each. Forwarding every one trips React's nested-update
-	// guard ("Maximum update depth exceeded") and pegs the CPU, so coalesce a burst into
-	// one React update per event-loop turn. `getSnapshot` still returns the latest state
-	// synchronously, so no output is dropped — only the render is batched.
-	// (`useDeferredValue` below additionally de-prioritizes rendering that batched value.)
-	const subscribe = useCallback(
-		(onStoreChange: () => void) => {
-			let pending: ReturnType<typeof setImmediate> | undefined
+	// Bridge the external store into React at a frame rate, not a line rate. The store
+	// notifies on every output line from every process, hundreds a second when a dev server
+	// is chatty; each React commit also runs a Yoga layout and an Ink frame that re-measures
+	// the whole screen. The scheduler turns any number of notifications into at most one
+	// wake per frame, and every subscription below reads the store in that same wake, so
+	// React renders once.
+	//
+	// What it renders is decided by snapshot identity. Rows change only when a status, URL or
+	// metric does, and the log panel watches only the selected process's ring revision, so a
+	// frame woken by output from an unselected process finds both unchanged and React skips
+	// it entirely: no render, layout or terminal write.
+	const [frames] = useState(() => createFrameScheduler())
 
-			const unsubscribe = store.subscribe(() => {
-				if (pending) return
+	useEffect(() => {
+		const unsubscribe = store.subscribe(frames.request)
 
-				pending = setImmediate(() => {
-					pending = undefined
+		return () => {
+			unsubscribe()
 
-					onStoreChange()
-				})
-			})
-
-			return () => {
-				if (pending) clearImmediate(pending)
-
-				unsubscribe()
-			}
-		},
-		[store],
-	)
+			frames.stop()
+		}
+	}, [store, frames])
 
 	const getSnapshot = useCallback(() => store.getSnapshot(), [store])
 
-	const live = useSyncExternalStore(subscribe, getSnapshot)
-
-	const processes = useDeferredValue(live)
+	const processes = useSyncExternalStore(frames.subscribe, getSnapshot)
 
 	const [phase, setPhase] = useState<Phase>('loading')
 
@@ -224,6 +209,8 @@ export function App({ options }: Props) {
 	return (
 		<Dashboard
 			processes={processes}
+			subscribe={frames.subscribe}
+			getLog={store.getLog}
 			selectedIndex={cursor}
 			title={options.title}
 			showMetrics={options.showMetrics}
