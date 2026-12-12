@@ -54,6 +54,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keys typed quickly are no longer lost** — keys that arrived together, from a held key, a
   fast double tap or a laggy SSH link, were read as one input that matched no shortcut, so
   all of them were ignored. Each key now takes effect in order.
+- **Symlinked workspace folders are found** — a folder under `packages/`, `apps/` or
+  `services/` that is a symlink was skipped, and its `package.json` was never watched, even
+  when it pointed inside the repo. Symlinks are now followed; one that points outside the
+  repo is still ignored.
 
 ## [0.4.7]
 

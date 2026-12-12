@@ -256,6 +256,16 @@ describe('discoverWorkspaces', () => {
 		expect(discoverWorkspaces(tmpDir)).toEqual([])
 	})
 
+	it('follows a workspace dir symlinked to a target inside the root', () => {
+		createWorkspace('vendor', 'ui', { name: 'ui', scripts: { dev: 'x' } })
+
+		fs.mkdirSync(join(tmpDir, 'packages'), { recursive: true })
+
+		fs.symlinkSync(join(tmpDir, 'vendor', 'ui'), join(tmpDir, 'packages', 'ui'))
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'ui', kind: 'package', deps: [] }])
+	})
+
 	it('skips a workspace dir symlinked outside the root', () => {
 		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
 
@@ -265,19 +275,23 @@ describe('discoverWorkspaces', () => {
 				JSON.stringify({ name: 'evil', scripts: { dev: 'x' } }),
 			)
 
+			// A contained symlink alongside proves symlinks are followed, so the out-of-root one is
+			// rejected by the containment check rather than by being a symlink.
+			createWorkspace('vendor', 'ui', { name: 'ui', scripts: { dev: 'x' } })
+
 			fs.mkdirSync(join(tmpDir, 'packages'), { recursive: true })
+
+			fs.symlinkSync(join(tmpDir, 'vendor', 'ui'), join(tmpDir, 'packages', 'ui'))
 
 			fs.symlinkSync(outside, join(tmpDir, 'packages', 'evil'))
 
-			expect(discoverWorkspaces(tmpDir)).toEqual([])
+			expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'ui', kind: 'package', deps: [] }])
 		} finally {
 			fs.rmSync(outside, { recursive: true, force: true })
 		}
 	})
 
 	it('skips workspaces under a parent dir symlinked outside the root', () => {
-		// A symlinked workspace dir is skipped before resolution (readdir reports a symlink, not a
-		// directory); a symlinked parent is where the realpath containment check does its work.
 		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
 
 		try {
@@ -304,6 +318,20 @@ describe('discoverWorkspaces', () => {
 		fs.mkdirSync(wsDir, { recursive: true })
 
 		fs.writeFileSync(join(wsDir, 'package.json'), '["web"]')
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([])
+	})
+
+	it('skips plain files, dangling symlinks and symlinks to files', () => {
+		fs.mkdirSync(join(tmpDir, 'packages'), { recursive: true })
+
+		fs.writeFileSync(join(tmpDir, 'packages', 'README.md'), '')
+
+		fs.writeFileSync(join(tmpDir, 'file.json'), '{}')
+
+		fs.symlinkSync(join(tmpDir, 'file.json'), join(tmpDir, 'packages', 'file'))
+
+		fs.symlinkSync(join(tmpDir, 'missing'), join(tmpDir, 'packages', 'gone'))
 
 		expect(discoverWorkspaces(tmpDir)).toEqual([])
 	})

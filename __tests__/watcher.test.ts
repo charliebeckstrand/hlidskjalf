@@ -210,6 +210,28 @@ describe('watchWorkspaces', () => {
 		await expect(t.next()).resolves.toBeUndefined()
 	})
 
+	it('watches a workspace dir symlinked to a target inside the root', async () => {
+		const target = join(tmpDir, 'vendor', 'ui')
+
+		fs.mkdirSync(target, { recursive: true })
+
+		const link = join(tmpDir, 'packages', 'ui')
+
+		fs.symlinkSync(target, link)
+
+		const t = tracker()
+
+		watcher = watchWorkspaces(tmpDir, t.onChange)
+
+		expect(watch).toHaveBeenCalledWith(link, expect.anything())
+
+		const pending = t.next()
+
+		fs.writeFileSync(join(target, 'package.json'), JSON.stringify({ name: 'ui', scripts: {} }))
+
+		await expect(pending).resolves.toBeUndefined()
+	})
+
 	it('does not watch a workspace dir symlinked outside the root', () => {
 		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
 
@@ -223,12 +245,23 @@ describe('watchWorkspaces', () => {
 
 			fs.symlinkSync(outside, link)
 
+			// A contained symlink alongside proves symlinks are followed, so the out-of-root one is
+			// kept out by the containment check rather than by being a symlink.
+			const target = join(tmpDir, 'vendor', 'ui')
+
+			fs.mkdirSync(target, { recursive: true })
+
+			const inside = join(tmpDir, 'packages', 'ui')
+
+			fs.symlinkSync(target, inside)
+
 			watcher = watchWorkspaces(tmpDir, () => {})
 
-			// The containment check must keep a watcher off the out-of-root target. Assert that
-			// directly rather than via an event count: macOS fs.watch delivers a benign parent-dir
-			// event for a write to a symlink target, so a count would be platform-dependent even
-			// though no watcher was ever placed on the link.
+			// Assert on the watchers placed rather than an event count: macOS fs.watch delivers a
+			// benign parent-dir event for a write to a symlink target, so a count would be
+			// platform-dependent even though no watcher was ever placed on the link.
+			expect(watch).toHaveBeenCalledWith(inside, expect.anything())
+
 			expect(watch).not.toHaveBeenCalledWith(link, expect.anything())
 		} finally {
 			fs.rmSync(outside, { recursive: true, force: true })
