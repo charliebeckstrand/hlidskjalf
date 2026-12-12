@@ -140,6 +140,7 @@ also stops the server it spawned. On Windows:
 - Pause (`p`) isn't available, because Windows has no `SIGSTOP`.
 - CPU and memory come from `Win32_Process` through one long-lived PowerShell process;
   memory is the working set.
+- Port conflicts are detected, but the process holding the port isn't named yet.
 
 ## License
 
