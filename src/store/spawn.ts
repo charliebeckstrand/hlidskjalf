@@ -25,12 +25,18 @@ import { setStatus } from './status.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
 
 /**
- * A child the live entry has already replaced — the workspace was removed and re-added under
- * the same name while this child's teardown was still draining. Its late events must not touch
- * the new instance that took its place.
+ * The entry `child` still belongs to, or undefined once the child is stale: the workspace was
+ * removed, or removed and re-added under the same name while this child's teardown was still
+ * draining. A stale child's late events must not touch the new instance that took its place.
  */
-function isStaleChild(ctx: StoreContext, name: string, child: ChildProcess): boolean {
-	return ctx.entries.get(name)?.child !== child
+function liveEntryOf(
+	ctx: StoreContext,
+	name: string,
+	child: ChildProcess,
+): WorkspaceEntry | undefined {
+	const entry = ctx.entries.get(name)
+
+	return entry?.child === child ? entry : undefined
 }
 
 export function spawnWorkspace(
@@ -115,9 +121,11 @@ export function spawnWorkspace(
 	const decode = (decoder: StringDecoder, data: Buffer) => {
 		// Ignore a stale child's output: its teardown noise must not land in the new
 		// instance's log or drive its status.
-		if (isStaleChild(ctx, workspace.name, child)) return
+		const liveEntry = liveEntryOf(ctx, workspace.name, child)
 
-		for (const line of lineBuffer.push(decoder.write(data))) handleLine(ctx, workspace.name, line)
+		if (!liveEntry) return
+
+		for (const line of lineBuffer.push(decoder.write(data))) handleLine(ctx, liveEntry, line)
 	}
 
 	const stdoutDecoder = new StringDecoder('utf8')
@@ -136,13 +144,13 @@ export function spawnWorkspace(
 	child.on('close', (code, signal) => {
 		const rest = lineBuffer.flush()
 
-		const entry = ctx.entries.get(workspace.name)
+		const entry = liveEntryOf(ctx, workspace.name, child)
 
 		// A stale child's delayed exit must not mutate the live entry that replaced it, or it
 		// flips a healthy new instance into a false crash and schedules a spurious restart.
-		if (!entry || isStaleChild(ctx, workspace.name, child)) return
+		if (!entry) return
 
-		if (rest !== null) handleLine(ctx, workspace.name, rest)
+		if (rest !== null) handleLine(ctx, entry, rest)
 
 		if (ctx.stopping) return
 
@@ -156,30 +164,26 @@ export function spawnWorkspace(
 		// reaches here without having done so.
 		entry.startupTimer = clearTimer(entry.startupTimer)
 
-		handleUnexpectedExit(ctx, workspace, child, code, signal)
+		handleUnexpectedExit(ctx, workspace, entry, child, code, signal)
 	})
 
 	child.on('error', () => {
 		// A spawn that failed outright (no pid) never ran, so there is no group to own.
 		if (child.pid === undefined) ctx.groups.delete(child)
 
+		const liveEntry = liveEntryOf(ctx, workspace.name, child)
+
 		// Ignore an error surfacing from a stale child the live entry has already replaced.
-		if (isStaleChild(ctx, workspace.name, child)) return
+		if (!liveEntry) return
 
-		const liveEntry = ctx.entries.get(workspace.name)
-
-		if (liveEntry) liveEntry.startupTimer = clearTimer(liveEntry.startupTimer)
+		liveEntry.startupTimer = clearTimer(liveEntry.startupTimer)
 
 		setStatus(ctx, workspace.name, 'error')
 	})
 }
 
-function handleLine(ctx: StoreContext, name: string, raw: string): void {
+function handleLine(ctx: StoreContext, entry: WorkspaceEntry, raw: string): void {
 	if (ctx.stopping) return
-
-	const entry = ctx.entries.get(name)
-
-	if (!entry) return
 
 	// Output draining from a child we're intentionally stopping is teardown noise: when we
 	// SIGTERM the group, `pnpm run dev` logs ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL and "Command
@@ -290,6 +294,7 @@ function respawnAfterCrash(
 function handleUnexpectedExit(
 	ctx: StoreContext,
 	workspace: Workspace,
+	entry: WorkspaceEntry,
 	crashed: ChildProcess,
 	code: number | null,
 	signal: string | null,
@@ -299,10 +304,6 @@ function handleUnexpectedExit(
 
 		return
 	}
-
-	const entry = ctx.entries.get(workspace.name)
-
-	if (!entry) return
 
 	entry.restartRetries += 1
 
