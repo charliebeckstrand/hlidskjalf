@@ -176,7 +176,8 @@ export function launch({ cwd, columns = 100, rows = 30 }: LaunchOptions): Sessio
 		exited,
 		async dispose() {
 			if (alive) {
-				pty.kill('SIGKILL')
+				// ConPTY has no signals: node-pty throws on any, and with none terminates the bin.
+				pty.kill(process.platform === 'win32' ? undefined : 'SIGKILL')
 
 				await Promise.race([exited, sleep(2000)])
 			}
