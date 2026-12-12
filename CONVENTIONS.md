@@ -16,7 +16,7 @@ File names are kebab-case. Shared constants are `SCREAMING_SNAKE_CASE`, with a u
 
 ## Layering
 
-Only `src/views/`, `src/hooks/`, `app.tsx` and `index.tsx` import Ink or React. Everything else is plain TypeScript, so it can be unit-tested and benchmarked without a render. Keep logic out of `.tsx` files: put it in a pure module (`layout.ts`, `logs/`, `ui/format.ts`) and call that module from the view. Coverage excludes views and hooks, so logic left there goes untested.
+Only `src/views/`, `src/hooks/`, `app.tsx` and `index.tsx` import Ink or React. Everything else is plain TypeScript, so it can be unit-tested and benchmarked without a render. Keep logic out of `.tsx` files: put it in a pure module (`layout.ts`, `logs/`, `ui/format.ts`) and call that module from the view. Views and hooks are measured too, but tested through a render (`ink-testing-library`), which is slower and coarser than a unit test of the pure module.
 
 The store has no class. It is a mutable `StoreContext` passed as the first argument to small concern modules (`lifecycle`, `spawn`, `control`, `reconcile`, `status`, `snapshot`). `createStore` binds those modules into the `Store` method surface. To add behaviour, add a function over `ctx` in the module that owns the concern, and expose it on `Store` only if the UI needs it. After a mutation that changes what a dashboard row shows, call `markChanged(ctx)`; after one that only touches a log, call `markLogChanged(ctx)` so the rows aren't rebuilt.
 
@@ -40,7 +40,7 @@ Treat child output, workspace names and config values as untrusted. Pass anythin
 
 Vitest, in `__tests__/<module>.test.ts(x)` (flat, named after the module under test). Tests run in a shuffled order (`sequence.shuffle`), so each test must set up its own state. Fake I/O at the Node boundary with `vi.mock('node:child_process' | 'node:fs')` and a controllable stand-in, such as `FakeChild` in `store.test.ts` or the fake `/proc` in `meter.test.ts`. Use `vi.useFakeTimers()` for anything time-driven. Test views with `ink-testing-library` only for behaviour that has no pure seam.
 
-`pnpm test:coverage` enforces thresholds in `vitest.config.ts` (95/84/95/97 statements/branches/functions/lines) over `src/` minus views, hooks, type-only files and re-export barrels. A new non-view module should come with tests that keep those numbers.
+`pnpm test:coverage` enforces thresholds in `vitest.config.ts` (99 for statements, branches, functions and lines) over `src/` minus the CLI entry (`index.tsx`, which only the e2e suite runs), type-only files and re-export barrels. New code, views and hooks included, should come with tests that keep those numbers.
 
 End-to-end tests live in `__e2e__/<area>.e2e.ts` and run under `vitest.e2e.config.ts` (`pnpm test:e2e`, after `pnpm build`). Each test calls `start()` from `harness.ts`, which builds a fixture repo of fake dev servers (`server.ts`), runs the built bin in a pty and mirrors it in a headless xterm; assert on `screen()` rows and on the fixture's recorded PIDs, never on raw output or sleeps. To assert on each key's effect, wait for it before pressing the next. They are for what only a real terminal shows (layout, keys, signals, child cleanup); logic belongs in `__tests__/`.
 

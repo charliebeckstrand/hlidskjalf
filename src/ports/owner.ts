@@ -17,8 +17,9 @@ function run(file: string, args: string[]): Promise<string> {
 	return new Promise((resolve) => {
 		execFile(file, args, { encoding: 'utf8', timeout: EXEC_TIMEOUT_MS }, (_error, stdout) => {
 			// `lsof` exits 1 when nothing matches, and a missing binary errors outright; either way
-			// whatever it printed (possibly nothing) is the answer.
-			resolve(typeof stdout === 'string' ? stdout : '')
+			// whatever it printed (possibly nothing) is the answer. With an encoding set, stdout is
+			// a string even on failure.
+			resolve(stdout)
 		})
 	})
 }

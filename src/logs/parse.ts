@@ -16,7 +16,8 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '0.0.0.0'])
 /**
  * Extract a loopback http(s) origin (scheme + host + port) from a raw capture, or
  * undefined if it isn't a local URL. Trailing punctuation swept up by the matcher's
- * `\S+` is trimmed first so the URL parser doesn't reject it.
+ * `\S+` is trimmed first so the URL parser doesn't reject it. Every capturing matcher anchors
+ * on `https?://`, so the scheme needs no check here.
  */
 function localOrigin(raw: string): string | undefined {
 	const cleaned = raw.replace(/[.,;:!?)}\]]+$/, '')
@@ -28,8 +29,6 @@ function localOrigin(raw: string): string | undefined {
 	} catch {
 		return undefined
 	}
-
-	if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return undefined
 
 	if (!parsed.port) return undefined
 

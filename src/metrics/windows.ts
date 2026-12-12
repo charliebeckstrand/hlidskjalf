@@ -132,9 +132,9 @@ export function createProcessTable(): ProcessTable {
 			const current = shell
 
 			return new Promise<string>((resolve, reject) => {
-				const timer = createUnrefTimer(timeoutMs, () => {
-					if (shell === current) close()
-				})
+				// Every path that replaces the session settles this read first, clearing the timer,
+				// so when it fires the session it times out is still `current`.
+				const timer = createUnrefTimer(timeoutMs, close)
 
 				pending = {
 					resolve(rows) {

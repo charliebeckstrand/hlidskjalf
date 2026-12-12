@@ -33,4 +33,30 @@ describe('Log', () => {
 			lines.map((line) => line.replace(/\s/g, '')),
 		)
 	})
+	it('re-renders when a line in the window changes, even at the same length', () => {
+		const props = { height: 3, startIndex: 0, hiddenCount: 0, atBottom: true }
+
+		const { lastFrame, rerender } = render(<Log {...props} lines={['a1', 'b1', 'c1']} />)
+
+		rerender(<Log {...props} lines={['a1', 'b1', 'c2']} />)
+
+		expect(lastFrame()).toContain('c2')
+
+		rerender(<Log {...props} lines={['a1', 'b1']} />)
+
+		expect(lastFrame()).not.toContain('c2')
+
+		// A fresh array holding the same lines renders the same.
+		rerender(<Log {...props} lines={['a1', 'b1']} />)
+
+		expect(lastFrame()).toContain('b1')
+	})
+
+	it('says how many lines sit below a scrolled-up window', () => {
+		const { lastFrame } = render(
+			<Log lines={['a']} height={1} startIndex={0} hiddenCount={42} atBottom={false} />,
+		)
+
+		expect(lastFrame()).toContain('scrolled · 42 below · End to follow')
+	})
 })

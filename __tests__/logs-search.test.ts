@@ -49,6 +49,14 @@ describe('lineMatches', () => {
 })
 
 describe('highlightSegments', () => {
+	it('matches case-sensitively once the query has a capital', () => {
+		expect(highlightSegments('aXbxc', needle('X'))).toEqual([
+			{ text: 'a', match: false },
+			{ text: 'X', match: true },
+			{ text: 'bxc', match: false },
+		])
+	})
+
 	it('splits around every non-overlapping match', () => {
 		expect(highlightSegments('aXbxc', needle('x'))).toEqual([
 			{ text: 'a', match: false },

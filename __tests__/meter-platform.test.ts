@@ -168,6 +168,37 @@ describe('createMeter (ps path)', () => {
 	})
 })
 
+describe('createMeter (ps path, stopped mid-sample)', () => {
+	beforeEach(() => setPlatform('darwin'))
+
+	it('does not re-arm the poll when stopped while a scheduled sample is in flight', async () => {
+		exec.psOutput = ['  PID  PPID    TIME    RSS', '100 1 0:01.00 1024'].join('\n')
+
+		const setMetrics = vi.fn(() => true)
+
+		const meter = createMeter({
+			roots: () => new Map([[100, 'web']]),
+			setMetrics,
+			onChange: () => {},
+		})
+
+		// Hold the next periodic sample's ps open, then stop while it drains.
+		exec.defer = true
+
+		await vi.advanceTimersByTimeAsync(3000)
+
+		const calls = exec.psCalls
+
+		meter.stop()
+
+		exec.pending.shift()?.()
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(exec.psCalls).toBe(calls)
+	})
+})
+
 describe('createMeter (Windows process table)', () => {
 	beforeEach(() => {
 		setPlatform('win32')
@@ -207,6 +238,22 @@ describe('createMeter (Windows process table)', () => {
 		meter.stop()
 
 		expect(table.closed).toBe(1)
+	})
+
+	it('discards a sample that lands after stop(), and polls no more', async () => {
+		table.rows = '100 1 0 2048'
+
+		const setMetrics = vi.fn(() => true)
+
+		// The first read starts at construction; stopping before it settles must keep its rows
+		// from reaching a torn-down store, and must not re-arm the poll.
+		createMeter({ roots: () => new Map([[100, 'web']]), setMetrics, onChange: () => {} }).stop()
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(setMetrics).not.toHaveBeenCalled()
+
+		expect(table.reads).toBe(1)
 	})
 
 	it('skips a sample the session fails, and keeps polling', async () => {

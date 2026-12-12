@@ -80,7 +80,7 @@ export function parseCpuTime(raw: string): number {
 
 	// Walk colon-separated fields right-to-left (seconds, minutes, hours).
 	for (let i = parts.length - 1; i >= 0; i--) {
-		const value = Number.parseFloat(parts[i] ?? '')
+		const value = Number.parseFloat(parts[i] as string)
 
 		if (Number.isNaN(value)) return 0
 
@@ -106,17 +106,18 @@ export function parsePsOutput(output: string): {
 	for (const line of output.trim().split('\n').slice(1)) {
 		const parts = line.trim().split(/\s+/)
 
+		// Past this guard fields 0–3 exist, hence the casts below.
 		if (parts.length < 4) continue
 
-		const pid = Number.parseInt(parts[0] ?? '', 10)
+		const pid = Number.parseInt(parts[0] as string, 10)
 
-		const ppid = Number.parseInt(parts[1] ?? '', 10)
+		const ppid = Number.parseInt(parts[1] as string, 10)
 
-		const cputimeTicks = parseCpuTime(parts[2] ?? '')
+		const cputimeTicks = parseCpuTime(parts[2] as string)
 
 		if (Number.isNaN(pid) || Number.isNaN(ppid)) continue
 
-		stats.set(pid, { cputimeTicks, rss: parseIntOr(parts[3] ?? '') * 1024 })
+		stats.set(pid, { cputimeTicks, rss: parseIntOr(parts[3] as string) * 1024 })
 
 		let kids = children.get(ppid)
 
@@ -151,11 +152,12 @@ export function parseWin32Processes(output: string): {
 	for (const line of output.split('\n')) {
 		const parts = line.trim().split(/\s+/)
 
+		// Past this guard fields 0–3 exist, hence the casts below.
 		if (parts.length < 4) continue
 
-		const pid = Number.parseInt(parts[0] ?? '', 10)
+		const pid = Number.parseInt(parts[0] as string, 10)
 
-		const ppid = Number.parseInt(parts[1] ?? '', 10)
+		const ppid = Number.parseInt(parts[1] as string, 10)
 
 		if (Number.isNaN(pid) || Number.isNaN(ppid)) continue
 
@@ -164,8 +166,8 @@ export function parseWin32Processes(output: string): {
 		if (pid === ppid) continue
 
 		stats.set(pid, {
-			cputimeTicks: parseIntOr(parts[2] ?? '') / WIN32_UNITS_PER_TICK,
-			rss: parseIntOr(parts[3] ?? ''),
+			cputimeTicks: parseIntOr(parts[2] as string) / WIN32_UNITS_PER_TICK,
+			rss: parseIntOr(parts[3] as string),
 		})
 
 		let kids = children.get(ppid)

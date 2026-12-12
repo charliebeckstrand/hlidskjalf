@@ -291,6 +291,37 @@ describe('discoverWorkspaces', () => {
 		}
 	})
 
+	it('skips workspaces under a parent dir symlinked outside the root', () => {
+		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
+
+		try {
+			fs.mkdirSync(join(outside, 'evil'))
+
+			fs.writeFileSync(
+				join(outside, 'evil', 'package.json'),
+				JSON.stringify({ name: 'evil', scripts: { dev: 'x' } }),
+			)
+
+			fs.symlinkSync(outside, join(tmpDir, 'packages'))
+
+			createWorkspace('apps', 'web', { name: 'web', scripts: { dev: 'x' } })
+
+			expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'web', kind: 'app', deps: [] }])
+		} finally {
+			fs.rmSync(outside, { recursive: true, force: true })
+		}
+	})
+
+	it('skips a workspace whose package.json is valid JSON but not an object', () => {
+		const wsDir = join(tmpDir, 'packages', 'x')
+
+		fs.mkdirSync(wsDir, { recursive: true })
+
+		fs.writeFileSync(join(wsDir, 'package.json'), '["web"]')
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([])
+	})
+
 	it('skips plain files, dangling symlinks and symlinks to files', () => {
 		fs.mkdirSync(join(tmpDir, 'packages'), { recursive: true })
 

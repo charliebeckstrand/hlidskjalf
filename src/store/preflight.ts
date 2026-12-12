@@ -64,7 +64,8 @@ function describeListener(
 
 	const command = sanitizeForDisplay(stripAnsi(listener.command))
 
-	const program = basename(command.split(' ')[0] ?? '') || 'process'
+	// split() always yields at least one element.
+	const program = basename(command.split(' ')[0] as string) || 'process'
 
 	return {
 		holder: `${program} (pid ${listener.pid})`,

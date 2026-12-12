@@ -43,8 +43,8 @@ export function createLineBuffer(maxBufferSize: number): LineBuffer {
 			const lines = buffer.split('\n')
 
 			// The last element is the run after the final newline — a partial line until its
-			// own newline arrives, so hold it back.
-			buffer = lines.pop() ?? ''
+			// own newline arrives, so hold it back. split() always yields one, hence the cast.
+			buffer = lines.pop() as string
 
 			const out: string[] = []
 
