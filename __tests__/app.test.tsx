@@ -3,7 +3,7 @@ import { render as inkRender } from 'ink'
 import { cleanup, render } from 'ink-testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../src/app.js'
-import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
+import { createLogRing, type LogView, MAX_LOGS } from '../src/logs/index.js'
 import type { Options, Status, WorkspaceProcess } from '../src/types.js'
 import { SPINNER_FRAMES } from '../src/ui/spinner.js'
 
@@ -15,7 +15,7 @@ const mock = vi.hoisted(() => {
 	const store = {
 		getSnapshot: vi.fn<() => WorkspaceProcess[]>(() => []),
 		subscribe: vi.fn(() => () => {}),
-		getLog: vi.fn(() => undefined),
+		getLog: vi.fn<(name: string) => LogView | undefined>(() => undefined),
 		start: vi.fn(async () => true),
 		shutdown: vi.fn(async () => {}),
 		killAllSync: vi.fn(),
@@ -78,6 +78,8 @@ async function setup(processes: WorkspaceProcess[] = [proc('alpha'), proc('beta'
 
 beforeEach(() => {
 	mock.store.start.mockResolvedValue(true)
+
+	mock.store.getLog.mockImplementation(() => undefined)
 
 	// Reset shutdown to a fast resolve each test — clearAllMocks keeps implementations, so a
 	// test that makes it hang (the force-quit case) must not leak that into the next.
@@ -240,6 +242,30 @@ describe('navigation', () => {
 })
 
 describe('process controls', () => {
+	it('does nothing for an unmapped key, or for any key with no workspaces listed', async () => {
+		const { press, unmount } = await setup()
+
+		await press('z')
+
+		unmount()
+
+		const empty = await setup([])
+
+		for (const key of ['s', 'p', 'x', 'r', 'f', 'c']) await empty.press(key)
+
+		for (const method of [
+			'stopProcess',
+			'restartProcess',
+			'pauseProcess',
+			'resumeProcess',
+			'killProcess',
+			'startAnyway',
+			'clearLogs',
+		] as const) {
+			expect(mock.store[method]).not.toHaveBeenCalled()
+		}
+	})
+
 	it('maps keys to store actions on the selected process', async () => {
 		const { press } = await setup()
 
@@ -321,34 +347,114 @@ describe('empty process list', () => {
 	})
 })
 
+/**
+ * Render with Ink itself on stand-in streams, for what ink-testing-library doesn't expose: the
+ * error the app exits with. Stdin is redirected (`hlidskjalf < /dev/null`), which leaves `isTTY`
+ * undefined rather than false.
+ */
+function renderBare() {
+	const stdin = Object.assign(new EventEmitter(), {
+		isTTY: undefined,
+		setEncoding: () => {},
+		setRawMode: () => {},
+		read: () => null,
+		ref: () => {},
+		unref: () => {},
+	})
+
+	const stdout = Object.assign(new EventEmitter(), {
+		columns: 100,
+		rows: 40,
+		// Ink waits on the write callback before settling an exit.
+		write: (_data: string, done?: () => void) => {
+			done?.()
+
+			return true
+		},
+	})
+
+	const instance = inkRender(<App options={options} />, {
+		stdin: stdin as unknown as NodeJS.ReadStream,
+		stdout: stdout as unknown as NodeJS.WriteStream,
+		stderr: stdout as unknown as NodeJS.WriteStream,
+		patchConsole: false,
+		exitOnCtrlC: false,
+	})
+
+	return instance
+}
+
+describe('dashboard', () => {
+	it("shows the selected workspace's log", async () => {
+		const log = createLogRing(MAX_LOGS)
+
+		log.push('ready on http://localhost:3000')
+
+		mock.store.getLog.mockImplementation((name) => (name === 'alpha' ? log : undefined))
+
+		const { lastFrame } = await setup()
+
+		expect(lastFrame()).toContain('ready on http://localhost:3000')
+	})
+
+	it('adds CPU and MEM columns when metrics are on', async () => {
+		mock.store.getSnapshot.mockReturnValue([proc('alpha')])
+
+		const { lastFrame } = render(<App options={{ ...options, showMetrics: true }} />)
+
+		await vi.waitFor(() => expect(lastFrame()).toContain('CPU'))
+
+		expect(lastFrame()).toContain('MEM')
+	})
+})
+
+describe('startup', () => {
+	it('exits with an error when no workspace matches', async () => {
+		mock.store.start.mockResolvedValue(false)
+
+		await expect(renderBare().waitUntilExit()).rejects.toThrow('No matching workspaces found.')
+	})
+
+	it('exits with the error the store failed to start with', async () => {
+		mock.store.start.mockRejectedValue(new Error('EACCES: /repo/packages'))
+
+		await expect(renderBare().waitUntilExit()).rejects.toThrow('EACCES: /repo/packages')
+	})
+
+	it('exits with a generic error when startup rejects with a non-Error', async () => {
+		mock.store.start.mockRejectedValue('boom')
+
+		await expect(renderBare().waitUntilExit()).rejects.toThrow('startup failed')
+	})
+})
+
+describe('exit backstop', () => {
+	it('SIGKILLs every child group from the process exit hook, until unmounted', async () => {
+		const before = new Set(process.listeners('exit'))
+
+		const { unmount } = await setup()
+
+		const added = process.listeners('exit').filter((l) => !before.has(l))
+
+		expect(added).toHaveLength(1)
+
+		// Call the hook directly: emitting a real 'exit' would run the test runner's own hooks.
+		added[0]?.(0)
+
+		expect(mock.store.killAllSync).toHaveBeenCalledTimes(1)
+
+		unmount()
+
+		expect(process.listeners('exit')).not.toContain(added[0])
+	})
+})
+
 describe('non-TTY stdin', () => {
 	it('renders read-only instead of crashing when stdin has no isTTY at all', async () => {
 		mock.store.getSnapshot.mockReturnValue([proc('alpha')])
 
-		// Redirected stdin (`hlidskjalf < /dev/null`) leaves `isTTY` undefined rather than false,
-		// and Ink throws the moment any input handler asks it for raw mode.
-		const stdin = Object.assign(new EventEmitter(), {
-			isTTY: undefined,
-			setEncoding: () => {},
-			setRawMode: () => {},
-			read: () => null,
-			ref: () => {},
-			unref: () => {},
-		})
-
-		const stdout = Object.assign(new EventEmitter(), {
-			columns: 100,
-			rows: 40,
-			write: () => true,
-		})
-
-		const instance = inkRender(<App options={options} />, {
-			stdin: stdin as unknown as NodeJS.ReadStream,
-			stdout: stdout as unknown as NodeJS.WriteStream,
-			stderr: stdout as unknown as NodeJS.WriteStream,
-			patchConsole: false,
-			exitOnCtrlC: false,
-		})
+		// Ink throws the moment any input handler asks a non-TTY stdin for raw mode.
+		const instance = renderBare()
 
 		let failure: unknown
 
