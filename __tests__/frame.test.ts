@@ -111,4 +111,121 @@ describe('createFrameScheduler', () => {
 
 		expect(listener).not.toHaveBeenCalled()
 	})
+
+	it('counts fired frames and holds the count between them', () => {
+		const frames = createFrameScheduler(50)
+
+		expect(frames.frame()).toBe(0)
+
+		frames.request()
+
+		vi.advanceTimersByTime(0)
+
+		expect(frames.frame()).toBe(1)
+
+		vi.advanceTimersByTime(500)
+
+		expect(frames.frame()).toBe(1)
+	})
+
+	it('keeps frames coming at the interval while an animation is held', () => {
+		const frames = createFrameScheduler(50)
+
+		const listener = vi.fn()
+
+		frames.subscribe(listener)
+
+		const release = frames.animate()
+
+		vi.advanceTimersByTime(0)
+
+		expect(listener).toHaveBeenCalledTimes(1)
+
+		vi.advanceTimersByTime(200)
+
+		expect(listener).toHaveBeenCalledTimes(5)
+
+		release()
+
+		vi.advanceTimersByTime(50)
+
+		const settled = listener.mock.calls.length
+
+		vi.advanceTimersByTime(500)
+
+		expect(listener).toHaveBeenCalledTimes(settled)
+	})
+
+	it('merges requests into the animation frames rather than adding frames', () => {
+		const frames = createFrameScheduler(50)
+
+		const listener = vi.fn()
+
+		frames.subscribe(listener)
+
+		const release = frames.animate()
+
+		vi.advanceTimersByTime(0)
+
+		for (let i = 0; i < 10; i++) {
+			frames.request()
+
+			vi.advanceTimersByTime(10)
+		}
+
+		// 100 ms of requests every 10 ms still yields one frame per 50 ms interval.
+		expect(listener).toHaveBeenCalledTimes(3)
+
+		release()
+	})
+
+	it('animates while any hold remains, and ignores a repeated release', () => {
+		const frames = createFrameScheduler(50)
+
+		const listener = vi.fn()
+
+		frames.subscribe(listener)
+
+		const a = frames.animate()
+
+		const b = frames.animate()
+
+		vi.advanceTimersByTime(0)
+
+		a()
+
+		a()
+
+		vi.advanceTimersByTime(100)
+
+		expect(listener).toHaveBeenCalledTimes(3)
+
+		b()
+
+		vi.advanceTimersByTime(50)
+
+		const settled = listener.mock.calls.length
+
+		vi.advanceTimersByTime(500)
+
+		expect(listener).toHaveBeenCalledTimes(settled)
+	})
+
+	it('stops animating once stopped', () => {
+		const frames = createFrameScheduler(50)
+
+		const listener = vi.fn()
+
+		frames.subscribe(listener)
+
+		frames.animate()
+
+		vi.advanceTimersByTime(0)
+
+		frames.stop()
+
+		vi.advanceTimersByTime(500)
+
+		expect(listener).toHaveBeenCalledTimes(1)
+	})
 })
