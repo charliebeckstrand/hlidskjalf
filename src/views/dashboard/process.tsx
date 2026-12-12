@@ -34,6 +34,7 @@ function MetricsCells({ cpu, mem }: { cpu?: number; mem?: number }) {
 			</>
 		)
 	}
+
 	return (
 		<>
 			<Cell width={FIXED_COLUMN_WIDTHS.cpu}>

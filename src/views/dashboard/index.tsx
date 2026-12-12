@@ -12,7 +12,6 @@ import {
 import type { LogView } from '../../logs/index.js'
 import type { ProcessRow } from '../../types.js'
 import { colors, HINTS } from '../../ui/index.js'
-import { clampIndex } from '../../utilities.js'
 import { Header } from '../chrome/index.js'
 import { Cell } from '../primitives/index.js'
 import { LogPanel } from './log-panel.js'
@@ -20,6 +19,7 @@ import { Process } from './process.js'
 
 interface Props {
 	processes: readonly ProcessRow[]
+	/** Index of the selected row, already clamped to the list by the caller. */
 	selectedIndex: number
 	title: string
 	showMetrics?: boolean
@@ -56,9 +56,7 @@ export function Dashboard({
 
 	const logHeight = logPanelHeight(rows, processes.length)
 
-	const safeIndex = clampIndex(selectedIndex, processes.length)
-
-	const selected = processes[safeIndex]
+	const selected = processes[selectedIndex]
 
 	return (
 		// The frame sizes itself to its content. The log panel is given a hard maximum
@@ -113,7 +111,7 @@ export function Dashboard({
 					url={proc.url}
 					cpu={proc.metrics?.cpu}
 					mem={proc.metrics?.mem}
-					selected={i === safeIndex}
+					selected={i === selectedIndex}
 					nameWidth={nameWidth}
 					showMetrics={showMetrics}
 					urlWidth={urlWidth}
