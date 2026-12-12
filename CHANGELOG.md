@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Custom themes** — set `theme` in the config to your own hex colours, `{ accent, url? }`.
+  `url` defaults to `accent`. Status colours stay fixed so an error never reads as success.
+- **`helheim` theme** (alias `ash`) — muted greys.
 - **Port conflicts are caught before an app starts** — if something already listens on a
   workspace's port, the workspace waits in a new `conflict` status instead of crashing into
   the restart loop. The dashboard shows who holds the port, and the workspace starts by
@@ -31,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **`yggdrasil` theme and its `earth` alias** — replaced by `helheim`. A config that still
+  names them falls back to `bifrost` with a warning.
 - **`loadConfig` is no longer exported from the package** — it was the bin's internal config
   loader and was never documented. The package now exports only `defineConfig` and the
   `Config` type.

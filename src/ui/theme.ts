@@ -3,6 +3,7 @@
  */
 
 import type { Status } from '../types.js'
+import { isPlainObject } from '../utilities.js'
 
 /** The slots every theme must fill. Consumers read these by name at render time. */
 export interface ColorPalette {
@@ -73,11 +74,11 @@ export const themes = {
 		url: '#FCBB8D',
 		...SHARED,
 	},
-	// World tree — mosses, leaf-greens, bark greys.
-	yggdrasil: {
-		accent: '#22C55E',
-		accentBright: '#73E79E',
-		url: '#73E79E',
+	// Realm of the dead — muted ash greys.
+	helheim: {
+		accent: '#9CA3AF',
+		accentBright: '#D1D5DB',
+		url: '#D1D5DB',
 		...SHARED,
 	},
 } as const satisfies Record<string, ColorPalette>
@@ -86,14 +87,28 @@ export const themes = {
 export type ThemeName = keyof typeof themes
 
 /**
+ * A custom theme, as `#rgb` or `#rrggbb` hex. Status and neutral colours stay fixed so a
+ * custom palette can't make an error read as success.
+ */
+export interface ThemeOptions {
+	/** The title, panel headings and loading screen. */
+	accent: string
+	/** Workspace URLs. Defaults to `accent`. */
+	url?: string
+}
+
+/** A preset name or a custom palette — what `--theme` and the config's `theme` resolve to. */
+export type Theme = ThemeName | ThemeOptions
+
+/**
  * Elemental aliases for the realm names: `--theme=ice` resolves to `niflheim`
- * (`fire`→`muspelheim`, `earth`→`yggdrasil`). Accepted anywhere a theme name is — both the
+ * (`fire`→`muspelheim`, `ash`→`helheim`). Accepted anywhere a theme name is — both the
  * CLI flag and the persisted config flow through {@link parseTheme}.
  */
 export const THEME_ALIASES = {
 	ice: 'niflheim',
 	fire: 'muspelheim',
-	earth: 'yggdrasil',
+	ash: 'helheim',
 } as const satisfies Record<string, ThemeName>
 
 /** The palette used when none is configured. */
@@ -109,6 +124,52 @@ export function parseTheme(value: unknown): ThemeName | undefined {
 	if (value in themes) return value as ThemeName
 
 	return value in THEME_ALIASES ? THEME_ALIASES[value as keyof typeof THEME_ALIASES] : undefined
+}
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+/** Normalize `#rgb` / `#rrggbb` to upper-case `#RRGGBB`, or `undefined` if it isn't hex. */
+function parseHex(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !HEX.test(value)) return undefined
+
+	const digits = value.slice(1).toUpperCase()
+
+	return `#${digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits}`
+}
+
+/**
+ * Narrow an untrusted value to {@link ThemeOptions}: a plain object with a hex `accent` and,
+ * if present, a hex `url`. Colours come back as `#RRGGBB`. `undefined` if
+ * any colour is missing or malformed, or the object has keys it doesn't know.
+ */
+export function parseThemeOptions(value: unknown): ThemeOptions | undefined {
+	if (!isPlainObject(value)) return undefined
+
+	const raw = value
+
+	if (Object.keys(raw).some((key) => key !== 'accent' && key !== 'url')) return undefined
+
+	const accent = parseHex(raw.accent)
+
+	if (!accent) return undefined
+
+	if (raw.url === undefined) return { accent }
+
+	const url = parseHex(raw.url)
+
+	return url ? { accent, url } : undefined
+}
+
+/**
+ * The full palette for a preset name or custom options. A custom `accent` fills both accent
+ * slots, so the colour the user picked is the one they see.
+ */
+export function resolvePalette(theme: Theme): ColorPalette {
+	if (typeof theme === 'string') return themes[theme]
+
+	const { accent, url = accent } = theme
+
+	return { accent, accentBright: accent, url, ...SHARED }
 }
 
 /**
@@ -142,8 +203,8 @@ function buildStatusDisplay(
 export let statusDisplay = buildStatusDisplay(colors)
 
 /** Switch the active palette. Call once at startup before rendering. */
-export function setTheme(name: ThemeName): void {
-	colors = themes[name]
+export function setTheme(theme: Theme): void {
+	colors = resolvePalette(theme)
 
 	statusDisplay = buildStatusDisplay(colors)
 }

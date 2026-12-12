@@ -6,6 +6,7 @@
 
 import type { Config } from './types.js'
 
+export type { ThemeOptions } from '../ui/theme.js'
 export type { Config } from './types.js'
 
 /**

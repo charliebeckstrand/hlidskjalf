@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { sanitizeForDisplay } from '../logs/index.js'
 import { parsePort } from '../ports/index.js'
-import { parseTheme } from '../ui/index.js'
+import { parseTheme, parseThemeOptions, THEME_ALIASES, themes } from '../ui/index.js'
 import { isPlainObject } from '../utilities.js'
 import { isValidPackageName, normalizeFilters } from '../workspaces.js'
 import type { Config } from './types.js'
@@ -23,6 +23,8 @@ const CONFIG_FILES = ['hlidskjalf.config.ts', 'hlidskjalf.config.mjs', 'hlidskja
 
 /** package.json key that may hold the same config inline. */
 const PACKAGE_JSON_KEY = 'hlidskjalf'
+
+const THEME_EXPECTED = `expected one of ${[...Object.keys(themes), ...Object.keys(THEME_ALIASES)].join(', ')}, or { accent, url? } as hex colours`
 
 /**
  * Coerce an untrusted object into a validated Config, silently dropping any field with
@@ -56,9 +58,12 @@ function validate(raw: unknown, source: string): Config {
 
 	if (typeof raw.watch === 'boolean') config.watch = raw.watch
 
-	const theme = parseTheme(raw.theme)
+	if (raw.theme !== undefined) {
+		const theme = parseTheme(raw.theme) ?? parseThemeOptions(raw.theme)
 
-	if (theme) config.theme = theme
+		if (theme) config.theme = theme
+		else console.error(`Ignoring theme in ${source}: ${THEME_EXPECTED}.`)
+	}
 
 	const ports = validatePorts(raw.ports)
 

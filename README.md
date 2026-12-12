@@ -34,7 +34,7 @@ pnpm dev
 | `filter` | Include specific workspaces (`--filter=web`). Append `...` for transitive dependencies (`--filter=web...`). |
 | `order` | Sort by `alphabetical` or `run` order (`--order=run`). Defaults to `alphabetical`. |
 | `title` | Custom title (`--title="My App"`). Defaults to `Hlidskjalf`. |
-| `theme` | Colour theme (`--theme=niflheim` or `--theme=ice`). Defaults to `bifrost`. |
+| `theme` | Colour theme (`--theme=niflheim` or `--theme=ice`), or your own colours in the config. Defaults to `bifrost`. |
 | `metrics` | Show CPU and memory usage per workspace (CPU as a percentage of one core, like `top`). Defaults to `false`. |
 | `watch` | Re-discover workspaces when `package.json` files change. Defaults to `true`; disable with `--watch=false`. |
 
@@ -45,7 +45,7 @@ pnpm dev
 | `bifrost` | — | Default — electric purples, sky blues, and starlight whites. |
 | `niflheim` | `ice` | Ice — glacial blues, frost-white highlights. |
 | `muspelheim` | `fire` | Fire — molten oranges, ember golds. |
-| `yggdrasil` | `earth` | Earth — mosses, leaf-greens, bark greys. |
+| `helheim` | `ash` | Ash — muted, quiet greys. |
 
 <table>
   <tr>
@@ -54,9 +54,22 @@ pnpm dev
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/muspelheim.svg" alt="muspelheim theme" /><br /><code>muspelheim</code></td>
-    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/yggdrasil.svg" alt="yggdrasil theme" /><br /><code>yggdrasil</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/helheim.svg" alt="helheim theme" /><br /><code>helheim</code></td>
   </tr>
 </table>
+
+### Custom theme
+
+Set `theme` to your own hex colours in the [config](#configuration):
+
+```ts
+export default defineConfig({
+  theme: { accent: '#FDA4AF', url: '#FECDD3' },
+})
+```
+
+`accent` colours the title, panel headings and loading screen; `url` colours workspace URLs
+and defaults to `accent`. Status colours stay green, amber and red in every theme.
 
 ## Configuration
 
