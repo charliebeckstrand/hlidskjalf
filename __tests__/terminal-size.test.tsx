@@ -94,4 +94,16 @@ describe('useTerminalSize', () => {
 
 		expect(stdout.listenerCount('resize')).toBe(0)
 	})
+	it('falls back to 80x24 on a stdout with no size, such as a pipe', () => {
+		const piped = Object.assign(new EventEmitter(), { write: () => true })
+
+		const instance = render(<Harness />, {
+			stdout: piped as unknown as NodeJS.WriteStream,
+			patchConsole: false,
+		})
+
+		expect(sizes).toEqual(['80x24'])
+
+		instance.unmount()
+	})
 })
