@@ -1,0 +1,17 @@
+# Thresholds that fail the build live in vitest.config.ts; Codecov reports trends.
+coverage:
+  status:
+    project:
+      default:
+        # Flag a PR that drops total coverage by more than a point against main.
+        target: auto
+        threshold: 1%
+    patch:
+      default:
+        # Views and hooks are excluded from coverage, so a view-only diff has no
+        # lines to measure; report the patch figure without blocking on it.
+        informational: true
+
+comment:
+  layout: "condensed_header, diff, files"
+  require_changes: true

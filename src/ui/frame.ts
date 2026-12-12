@@ -17,6 +17,17 @@ export interface FrameScheduler {
 	request(): void
 	/** Receive a call on each frame; the returned function unsubscribes. */
 	subscribe(listener: () => void): () => void
+	/**
+	 * Frames fired so far. Constant between frames, so an animation can derive its step from
+	 * it as a `useSyncExternalStore` snapshot.
+	 */
+	frame(): number
+	/**
+	 * Keep frames coming at the interval, changes or not, until the returned release is called
+	 * (once is enough; later calls do nothing). Holds nest: frames keep coming while any is held.
+	 * An animation renders in the same frames as store changes instead of on a clock of its own.
+	 */
+	animate(): () => void
 	/** Cancel any pending frame; later requests are ignored. */
 	stop(): void
 }
@@ -38,25 +49,51 @@ export function createFrameScheduler(intervalMs = FRAME_INTERVAL_MS): FrameSched
 
 	let stopped = false
 
+	let count = 0
+
+	let holds = 0
+
+	const request = () => {
+		if (stopped || timer) return
+
+		timer = createUnrefTimer(Math.max(0, intervalMs - (Date.now() - lastFrameAt)), fire)
+	}
+
 	const fire = () => {
 		timer = null
 
 		lastFrameAt = Date.now()
 
+		count++
+
 		for (const listener of listeners) listener()
+
+		if (holds > 0) request()
 	}
 
 	return {
-		request() {
-			if (stopped || timer) return
-
-			timer = createUnrefTimer(Math.max(0, intervalMs - (Date.now() - lastFrameAt)), fire)
-		},
+		request,
 		subscribe(listener) {
 			listeners.add(listener)
 
 			return () => {
 				listeners.delete(listener)
+			}
+		},
+		frame: () => count,
+		animate() {
+			holds++
+
+			request()
+
+			let held = true
+
+			return () => {
+				if (!held) return
+
+				held = false
+
+				holds--
 			}
 		},
 		stop() {

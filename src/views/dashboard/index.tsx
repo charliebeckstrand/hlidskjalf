@@ -23,19 +23,10 @@ interface Props {
 	selectedIndex: number
 	title: string
 	showMetrics?: boolean
-	/** Frame-paced change subscription; the log panel listens on it for its own updates. */
-	subscribe: (listener: () => void) => () => void
 	getLog: (name: string) => LogView | undefined
 }
 
-export function Dashboard({
-	processes,
-	selectedIndex,
-	title,
-	showMetrics = false,
-	subscribe,
-	getLog,
-}: Props) {
+export function Dashboard({ processes, selectedIndex, title, showMetrics = false, getLog }: Props) {
 	const { columns, rows } = useTerminalSize()
 
 	const activity = overallActivity(processes)
@@ -120,12 +111,7 @@ export function Dashboard({
 
 			{/* Log panel — hidden on a terminal too short to give it a usable height. */}
 			{selected && logHeight >= MIN_LOG_PANEL_HEIGHT && (
-				<LogPanel
-					name={selected.workspace.name}
-					height={logHeight}
-					subscribe={subscribe}
-					getLog={getLog}
-				/>
+				<LogPanel name={selected.workspace.name} height={logHeight} getLog={getLog} />
 			)}
 		</Box>
 	)

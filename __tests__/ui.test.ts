@@ -15,7 +15,7 @@ import {
 	themes,
 	truncateEnd,
 } from '../src/ui/index.js'
-import { createSpinnerClock, SPINNER_FRAMES } from '../src/ui/spinner.js'
+import { SPINNER_FRAMES, spinnerGlyph } from '../src/ui/spinner.js'
 
 const ESC = String.fromCharCode(27)
 
@@ -248,56 +248,14 @@ describe('enterAltScreen', () => {
 	})
 })
 
-describe('createSpinnerClock', () => {
-	it('runs one timer for any number of spinners and stops it when the last leaves', () => {
-		vi.useFakeTimers()
+describe('spinnerGlyph', () => {
+	it('steps through the frames and wraps back to the first', () => {
+		expect(spinnerGlyph(0)).toBe(SPINNER_FRAMES[0])
 
-		const clock = createSpinnerClock(80)
+		expect(spinnerGlyph(1)).toBe(SPINNER_FRAMES[1])
 
-		const a = vi.fn()
+		expect(spinnerGlyph(SPINNER_FRAMES.length)).toBe(SPINNER_FRAMES[0])
 
-		const b = vi.fn()
-
-		const offA = clock.subscribe(a)
-
-		const offB = clock.subscribe(b)
-
-		expect(vi.getTimerCount()).toBe(1)
-
-		expect(clock.frame()).toBe(SPINNER_FRAMES[0])
-
-		vi.advanceTimersByTime(80)
-
-		expect(clock.frame()).toBe(SPINNER_FRAMES[1])
-
-		expect(a).toHaveBeenCalledTimes(1)
-
-		expect(b).toHaveBeenCalledTimes(1)
-
-		offA()
-
-		expect(vi.getTimerCount()).toBe(1)
-
-		offB()
-
-		expect(vi.getTimerCount()).toBe(0)
-
-		vi.useRealTimers()
-	})
-
-	it('wraps back to the first frame', () => {
-		vi.useFakeTimers()
-
-		const clock = createSpinnerClock(80)
-
-		const off = clock.subscribe(() => {})
-
-		vi.advanceTimersByTime(80 * SPINNER_FRAMES.length)
-
-		expect(clock.frame()).toBe(SPINNER_FRAMES[0])
-
-		off()
-
-		vi.useRealTimers()
+		expect(spinnerGlyph(SPINNER_FRAMES.length * 3 + 2)).toBe(SPINNER_FRAMES[2])
 	})
 })

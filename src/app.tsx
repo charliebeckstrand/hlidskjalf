@@ -1,6 +1,6 @@
 import { useApp, useInput } from 'ink'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useRawModeSupported } from './hooks/index.js'
+import { FramesContext, useRawModeSupported } from './hooks/index.js'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
 import { createFrameScheduler } from './ui/index.js'
@@ -198,18 +198,21 @@ export function App({ options }: Props) {
 		{ isActive: isRawModeSupported },
 	)
 
-	if (phase === 'loading') return <Loading title={options.title} />
-
-	if (showHelp) return <Help title={options.title} />
-
 	return (
-		<Dashboard
-			processes={processes}
-			subscribe={frames.subscribe}
-			getLog={store.getLog}
-			selectedIndex={cursor}
-			title={options.title}
-			showMetrics={options.showMetrics}
-		/>
+		<FramesContext value={frames}>
+			{phase === 'loading' ? (
+				<Loading title={options.title} />
+			) : showHelp ? (
+				<Help title={options.title} />
+			) : (
+				<Dashboard
+					processes={processes}
+					getLog={store.getLog}
+					selectedIndex={cursor}
+					title={options.title}
+					showMetrics={options.showMetrics}
+				/>
+			)}
+		</FramesContext>
 	)
 }
