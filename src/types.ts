@@ -18,6 +18,8 @@ export interface Workspace {
 	name: string
 	kind: WorkspaceKind
 	deps: string[]
+	/** The port its `dev` script or dotenv files pin, if any. See `declaredPort`. */
+	port?: number
 }
 
 export interface Metrics {

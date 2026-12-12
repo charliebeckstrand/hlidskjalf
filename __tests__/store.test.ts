@@ -1747,6 +1747,20 @@ describe('edge cases and guards', () => {
 		expect(logs('web').some((l) => l.includes('dependency lib entered error state'))).toBe(true)
 	})
 
+	it('adopts a changed declared port of an existing workspace on a watch event', async () => {
+		hoisted.discovered.current = [APP]
+
+		store = makeStore({ watch: true })
+
+		await store.start()
+
+		hoisted.discovered.current = [{ ...APP, port: 3001 }]
+
+		hoisted.watchOnChange.current?.()
+
+		expect(get('web')?.workspace.port).toBe(3001)
+	})
+
 	it('re-sorts in dependency order on a watch event when order is "run"', async () => {
 		hoisted.discovered.current = [APP]
 
