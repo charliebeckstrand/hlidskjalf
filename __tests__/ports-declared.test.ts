@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { declaredPort, ENV_FILES } from '../src/ports/declared.js'
 
@@ -19,35 +20,35 @@ beforeEach(() => {
 
 describe('declaredPort', () => {
 	it('prefers the dev script over dotenv files', () => {
-		files.set('/ws/.env', 'PORT=4000')
+		files.set(join('/ws', '.env'), 'PORT=4000')
 
 		expect(declaredPort('/ws', 'vite --port 5174')).toBe(5174)
 	})
 
 	it('falls back to PORT in a dotenv file', () => {
-		files.set('/ws/.env', 'PORT=4000')
+		files.set(join('/ws', '.env'), 'PORT=4000')
 
 		expect(declaredPort('/ws', 'vite')).toBe(4000)
 	})
 
 	it('reads dotenv files in precedence order', () => {
-		files.set('/ws/.env', 'PORT=4000')
+		files.set(join('/ws', '.env'), 'PORT=4000')
 
-		files.set('/ws/.env.development', 'PORT=4001')
+		files.set(join('/ws', '.env.development'), 'PORT=4001')
 
-		files.set('/ws/.env.local', 'PORT=4002')
+		files.set(join('/ws', '.env.local'), 'PORT=4002')
 
 		expect(declaredPort('/ws', 'vite')).toBe(4002)
 
-		files.set('/ws/.env.development.local', 'PORT=4003')
+		files.set(join('/ws', '.env.development.local'), 'PORT=4003')
 
 		expect(declaredPort('/ws', 'vite')).toBe(4003)
 	})
 
 	it('skips a dotenv file without PORT', () => {
-		files.set('/ws/.env.local', 'API_URL=http://localhost:9000')
+		files.set(join('/ws', '.env.local'), 'API_URL=http://localhost:9000')
 
-		files.set('/ws/.env', 'PORT=4000')
+		files.set(join('/ws', '.env'), 'PORT=4000')
 
 		expect(declaredPort('/ws', 'vite')).toBe(4000)
 	})
