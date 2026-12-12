@@ -32,7 +32,8 @@ jobs:
 
       - run: pnpm typecheck
 
-      - run: pnpm test
+      # Runs the suite with coverage so the thresholds in vitest.config.ts gate the PR.
+      - run: pnpm test:coverage
 
       - run: pnpm build
 
