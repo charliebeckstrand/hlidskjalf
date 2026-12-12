@@ -1,6 +1,7 @@
 import { type Dirent, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { sanitizeForDisplay } from './logs/index.js'
+import { declaredPort } from './ports/index.js'
 import type { Workspace, WorkspaceKind } from './types.js'
 import { isPlainObject } from './utilities.js'
 
@@ -141,7 +142,13 @@ export function discoverWorkspaces(root: string): Workspace[] {
 
 			if (!pkg.scripts?.dev) continue
 
-			results.push({ name: pkg.name, kind, deps: workspaceDeps(pkg) })
+			const workspace: Workspace = { name: pkg.name, kind, deps: workspaceDeps(pkg) }
+
+			const port = declaredPort(entryPath, pkg.scripts.dev)
+
+			if (port !== undefined) workspace.port = port
+
+			results.push(workspace)
 		}
 	}
 	return results

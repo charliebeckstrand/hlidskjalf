@@ -25,4 +25,12 @@ export interface Config {
 	 * `earth`). See {@link themes} for the available palettes.
 	 */
 	theme?: ThemeName
+	/**
+	 * Port per workspace name, checked before the workspace starts: while something else holds
+	 * it, the workspace waits instead of starting. Overrides the port its `dev` script or `.env`
+	 * pins; `false` turns the check off for that workspace.
+	 *
+	 * @example { web: 3000, docs: false }
+	 */
+	ports?: Record<string, number | false>
 }

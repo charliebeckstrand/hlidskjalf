@@ -19,6 +19,29 @@ describe('safeEnv', () => {
 		expect(env.AWS_SECRET_ACCESS_KEY).toBeUndefined()
 	})
 
+	it('keeps the variables Windows needs to run node and .cmd shims', () => {
+		const env = safeEnv({
+			SystemRoot: 'C:\\Windows',
+			ComSpec: 'C:\\Windows\\System32\\cmd.exe',
+			PATHEXT: '.COM;.EXE;.BAT;.CMD',
+			APPDATA: 'C:\\Users\\me\\AppData\\Roaming',
+			LOCALAPPDATA: 'C:\\Users\\me\\AppData\\Local',
+			USERPROFILE: 'C:\\Users\\me',
+		})
+
+		expect(Object.keys(env).sort()).toEqual(
+			[
+				'APPDATA',
+				'ComSpec',
+				'FORCE_COLOR',
+				'LOCALAPPDATA',
+				'PATHEXT',
+				'SystemRoot',
+				'USERPROFILE',
+			].sort(),
+		)
+	})
+
 	it('forces colour output, even with no source', () => {
 		expect(safeEnv({}).FORCE_COLOR).toBe('1')
 

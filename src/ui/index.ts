@@ -6,7 +6,7 @@
  * ({@link ./frame.ts}). No Ink/React imports, so every helper is unit-testable.
  */
 
-export { cpuColor, formatCpu, formatMem, memColor } from './format.js'
+export { cpuColor, formatConflict, formatCpu, formatMem, memColor } from './format.js'
 export { createFrameScheduler, type FrameScheduler } from './frame.js'
 export { HINTS } from './hints.js'
 export { spinnerGlyph } from './spinner.js'

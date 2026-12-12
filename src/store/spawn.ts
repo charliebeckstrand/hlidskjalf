@@ -1,6 +1,8 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 import { parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
+import { ownGroupOptions, resolveInvocation } from '../platform/index.js'
+import { addressInUsePort } from '../ports/index.js'
 import { clearTimer, createUnrefTimer } from '../timers.js'
 import type { Workspace } from '../types.js'
 import { truncate } from '../utilities.js'
@@ -17,6 +19,7 @@ import {
 import { note } from './entry.js'
 import { safeEnv } from './env.js'
 import { createLineBuffer } from './lines.js'
+import { holdForPort } from './preflight.js'
 import { markChanged, markLogChanged } from './snapshot.js'
 import { setStatus } from './status.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
@@ -30,7 +33,11 @@ function isStaleChild(ctx: StoreContext, name: string, child: ChildProcess): boo
 	return ctx.entries.get(name)?.child !== child
 }
 
-export function spawnWorkspace(ctx: StoreContext, workspace: Workspace): void {
+export function spawnWorkspace(
+	ctx: StoreContext,
+	workspace: Workspace,
+	{ portChecked = false }: { portChecked?: boolean } = {},
+): void {
 	const entry = ctx.entries.get(workspace.name)
 
 	// Spawn only into a tracked entry with no live child. A child with no entry is owned by
@@ -38,15 +45,32 @@ export function spawnWorkspace(ctx: StoreContext, workspace: Workspace): void {
 	// and a second child beside a live one strands the first as a stale, never-reaped group.
 	if (ctx.stopping || !entry || isRunning(entry.child)) return
 
-	const child = spawn('pnpm', ['--filter', workspace.name, 'run', 'dev'], {
+	// A workspace with a known port starts only once nothing else holds it; the check calls
+	// back here, marked checked, when the port is free.
+	if (
+		!portChecked &&
+		holdForPort(ctx, entry, () => spawnWorkspace(ctx, workspace, { portChecked: true }))
+	) {
+		return
+	}
+
+	const { file, args, options } = resolveInvocation('pnpm', [
+		'--filter',
+		workspace.name,
+		'run',
+		'dev',
+	])
+
+	const child = spawn(file, args, {
+		...options,
 		cwd: ctx.root,
 		stdio: 'pipe',
 		env: safeEnv(),
-		// Own process group per dev process. Sharing ours means a toolchain that tears
+		// Own process tree per dev process. Sharing our group means a toolchain that tears
 		// itself down via `kill -- -<pgid>` also signals hlidskjalf, whose SIGTERM handler
-		// then exits the UI. A dedicated group also reaps the real server under `pnpm`
+		// then exits the UI. A dedicated tree also reaps the real server under `pnpm`
 		// instead of orphaning it.
-		detached: true,
+		...ownGroupOptions(),
 	})
 
 	// Owned until its stdio closes, independent of the entry: see `StoreContext.groups`.
@@ -188,7 +212,17 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 
 	if (proc.status === 'idle') proc.status = entry.lastGoodStatus ?? 'ready'
 
-	const { status, url } = parseLine(stripAnsi(line))
+	const plain = stripAnsi(line)
+
+	const { status, url } = parseLine(plain)
+
+	// A failed bind names the port the process wants, so its respawn is checked against it even
+	// when nothing declared one. The substring gate keeps the regex off ordinary lines.
+	if (plain.includes('in use') || plain.includes('EADDRINUSE')) {
+		const busyPort = addressInUsePort(plain)
+
+		if (busyPort !== undefined) entry.seenPort = busyPort
+	}
 
 	if (status === 'error') {
 		entry.errorLineAt = now
@@ -216,7 +250,11 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 		proc.status = entry.lastGoodStatus ?? 'ready'
 	}
 
-	if (url) proc.url = url
+	if (url) {
+		proc.url = url
+
+		entry.seenPort = Number.parseInt(new URL(url).port, 10)
+	}
 
 	// Most lines change nothing but the log. Only a status or URL change touches a dashboard
 	// row, so only that rebuilds the rows.
@@ -304,7 +342,10 @@ function handleUnexpectedExit(
 
 function rebuildFsevents(ctx: StoreContext): Promise<void> {
 	return new Promise((resolve) => {
-		const child: ChildProcess = spawn('pnpm', ['rebuild', 'fsevents'], {
+		const { file, args, options } = resolveInvocation('pnpm', ['rebuild', 'fsevents'])
+
+		const child: ChildProcess = spawn(file, args, {
+			...options,
 			cwd: ctx.root,
 			// Discard stdio rather than pipe it: nothing reads this child's output, and a piped
 			// node-gyp build that out-writes the OS pipe buffer (~64KB) would block on write and

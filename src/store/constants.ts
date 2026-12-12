@@ -14,6 +14,9 @@ export const MAX_RESTART_RETRIES = 3
  */
 export const RESTART_DELAY_MS = 1000
 
+/** Gap between port checks while a process waits in `conflict` for its port to free. */
+export const PORT_RETRY_MS = 2000
+
 /** How long a spawned process has to reach `ready`/`watching` before it's marked `timeout`. */
 export const STARTUP_TIMEOUT_MS = 120_000
 

@@ -56,28 +56,28 @@ export const themes = {
 	bifrost: {
 		accent: '#7C8EF2',
 		accentBright: '#BEC7F9',
-		url: '#E8EBFD',
+		url: '#BEC7F9',
 		...SHARED,
 	},
-	// Frost and mist — icy cyans, frost-white highlights.
+	// Ice — glacial blues, frost-white highlights.
 	niflheim: {
-		accent: '#22D3EE',
-		accentBright: '#92E9F7',
-		url: '#E7FAFD',
+		accent: '#38A9F5',
+		accentBright: '#82C8FA',
+		url: '#82C8FA',
 		...SHARED,
 	},
 	// Fire — molten oranges, ember golds, lime success.
 	muspelheim: {
 		accent: '#F97316',
 		accentBright: '#FCBB8D',
-		url: '#FEF0E6',
+		url: '#FCBB8D',
 		...SHARED,
 	},
 	// World tree — mosses, leaf-greens, bark greys.
 	yggdrasil: {
 		accent: '#22C55E',
 		accentBright: '#73E79E',
-		url: '#E9FBF0',
+		url: '#73E79E',
 		...SHARED,
 	},
 } as const satisfies Record<string, ColorPalette>
@@ -134,6 +134,7 @@ function buildStatusDisplay(
 		idle: { color: c.warning, label: 'idle', glyph: '○' },
 		paused: { color: c.warning, label: 'paused', glyph: '○' },
 		timeout: { color: c.error, label: 'timeout', glyph: '✖' },
+		conflict: { color: c.warning, label: 'conflict', glyph: '✖' },
 	}
 }
 

@@ -5,16 +5,19 @@ import { markChanged } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import type { StoreContext } from './types.js'
 
-/** Whether discovery still describes `a` as `b`: same kind, same dependency list. */
+/** Whether discovery still describes `a` as `b`: same kind, port and dependency list. */
 function sameWorkspace(a: Workspace, b: Workspace): boolean {
 	return (
-		a.kind === b.kind && a.deps.length === b.deps.length && a.deps.every((d, i) => d === b.deps[i])
+		a.kind === b.kind &&
+		a.port === b.port &&
+		a.deps.length === b.deps.length &&
+		a.deps.every((d, i) => d === b.deps[i])
 	)
 }
 
 /**
  * Re-run discovery after a package.json change: start workspaces that appeared, drop ones
- * that vanished, adopt the new kind and dependencies of ones that changed, and re-sort the
+ * that vanished, adopt the new kind, port and dependencies of ones that changed, and re-sort the
  * display order.
  */
 export function rediscover(ctx: StoreContext): void {

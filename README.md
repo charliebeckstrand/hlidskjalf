@@ -7,7 +7,7 @@
 
 A Terminal User Interface for visualizing Turborepo tasks, built with [Ink](https://npm.im/ink).
 
-<img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/screenshot.png" alt="Screenshot" width="513" />
+<img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="hlidskjalf dashboard in the bifrost theme" width="813" />
 
 ## Usage
 
@@ -46,6 +46,17 @@ pnpm dev
 | `niflheim` | `ice` | Ice — glacial blues, frost-white highlights. |
 | `muspelheim` | `fire` | Fire — molten oranges, ember golds. |
 | `yggdrasil` | `earth` | Earth — mosses, leaf-greens, bark greys. |
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="bifrost theme" /><br /><code>bifrost</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/niflheim.svg" alt="niflheim theme" /><br /><code>niflheim</code></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/muspelheim.svg" alt="muspelheim theme" /><br /><code>muspelheim</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/yggdrasil.svg" alt="yggdrasil theme" /><br /><code>yggdrasil</code></td>
+  </tr>
+</table>
 
 ## Configuration
 
@@ -89,20 +100,58 @@ re-runs discovery: new workspaces start automatically and removed ones are
 stopped and dropped from the dashboard. Pass `--watch=false` (or set
 `watch: false`) to turn this off.
 
+## Port conflicts
+
+Before starting a workspace, hlidskjalf checks whether something already
+listens on its port. If something does, the workspace waits with the status
+`conflict`, and the URL column shows who holds the port, such as
+`:3000 in use by node (pid 4123)` or `:3000 in use by workspace api`. The
+log panel shows the holder's full command line. hlidskjalf checks again every
+2 seconds and starts the workspace once the port is free. Press `f` to start it
+anyway.
+
+A workspace's port comes from, in order:
+
+1. The `ports` config key: `ports: { web: 3000 }`. Set a workspace to `false`
+   to skip the check for it.
+2. Its `dev` script: `--port 3000`, `-p 3000`, or `PORT=3000 …`.
+3. `PORT` in its `.env.development.local`, `.env.local`, `.env.development` or
+   `.env`.
+4. The port it served on, or failed to bind with `EADDRINUSE`, earlier in the
+   session, so restarts and crash respawns are checked too.
+
+A workspace with no known port starts at once, as before. The holder is looked
+up through `/proc` on Linux and `lsof` on macOS. Elsewhere the conflict is
+shown without a holder.
+
 ## Controls
 
 | Key | Action |
 | --- | --- |
 | `↑` / `↓` (or `k` / `j`) | Move the selection between workspaces |
 | `s` | Stop the selected workspace (or start it again if stopped) |
-| `p` | Pause the selected workspace with `SIGSTOP` (or resume it with `SIGCONT`) |
+| `p` | Pause the selected workspace with `SIGSTOP` (or resume it with `SIGCONT`); not on Windows |
 | `x` | Force-kill the selected workspace with `SIGKILL`, without restarting it |
 | `r` | Restart the selected workspace |
+| `f` | Start a workspace waiting on a port conflict anyway |
 | `c` | Clear the logs for the selected workspace |
 | `PgUp` / `PgDn` | Scroll the log panel up / down a page |
 | `Home` / `End` | Jump to the oldest / newest log line |
 | `?` | Toggle help |
 | `q` | Quit |
+
+## Platforms
+
+hlidskjalf runs on Linux, macOS and Windows (Windows Terminal or another terminal with
+VT support). Each workspace's dev process runs in its own process tree, so stopping it
+also stops the server it spawned. On Windows:
+
+- Stopping is always forceful (`taskkill /T /F`): Windows console programs have no
+  equivalent of `SIGTERM`, so dev servers don't get a chance to clean up.
+- Pause (`p`) isn't available, because Windows has no `SIGSTOP`.
+- CPU and memory come from `Win32_Process` through one long-lived PowerShell process;
+  memory is the working set.
+- Port conflicts are detected, but the process holding the port isn't named yet.
 
 ## License
 

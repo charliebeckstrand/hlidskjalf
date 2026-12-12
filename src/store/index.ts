@@ -3,7 +3,7 @@
  * logs, and publishes immutable dashboard rows plus a read-only view of each scrollback. {@link ./lifecycle.ts}
  * owns startup and teardown; {@link ./control.ts} the per-process actions (stop, restart,
  * pause, resume, kill, clear logs); {@link ./reconcile.ts} adds and removes workspaces as
- * the watcher rediscovers them; {@link ./snapshot.ts} rebuilds the rows and notifies,
+ * the watcher rediscovers them; {@link ./preflight.ts} holds a workspace whose port is taken; {@link ./snapshot.ts} rebuilds the rows and notifies,
  * telling row changes apart from log-only ones. `createStore` threads a single mutable {@link ./types.ts | StoreContext}
  * through the thin method surface those modules act on.
  */
@@ -15,6 +15,7 @@ import {
 	pauseProcess,
 	restartProcess,
 	resumeProcess,
+	startAnyway,
 	stopProcess,
 } from './control.js'
 import { killAllSync, shutdown, start } from './lifecycle.js'
@@ -41,6 +42,7 @@ function createContext(opts: Options): StoreContext {
 		filter: opts.filter,
 		metricsEnabled: opts.showMetrics,
 		watchEnabled: opts.watch,
+		ports: opts.ports,
 	}
 }
 
@@ -59,6 +61,7 @@ export function createStore(opts: Options): Store {
 		pauseProcess: (name) => pauseProcess(ctx, name),
 		resumeProcess: (name) => resumeProcess(ctx, name),
 		killProcess: (name) => killProcess(ctx, name),
+		startAnyway: (name) => startAnyway(ctx, name),
 		clearLogs: (name) => clearLogs(ctx, name),
 	}
 }

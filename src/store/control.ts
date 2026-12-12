@@ -1,5 +1,6 @@
+import { supportsSuspend } from '../platform/index.js'
 import { isRunning, killTree } from './children.js'
-import { beginTeardown, clearTimers, note, withEntry } from './entry.js'
+import { beginTeardown, cancelPortCheck, clearTimers, note, withEntry } from './entry.js'
 import { markLogChanged } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import { setStatus } from './status.js'
@@ -72,6 +73,15 @@ export function pauseProcess(ctx: StoreContext, name: string): void {
 		// No live child to freeze, or already paused.
 		if (!isRunning(entry.child) || entry.pausedFrom !== null) return
 
+		// Say why the key did nothing rather than leave the press unanswered.
+		if (!supportsSuspend()) {
+			note(entry, "pause isn't supported on Windows")
+
+			markLogChanged(ctx)
+
+			return
+		}
+
 		// A startup/error/restart timer firing while the child is suspended would flip the
 		// status out from under `paused`.
 		clearTimers(entry)
@@ -134,6 +144,21 @@ export function killProcess(ctx: StoreContext, name: string): void {
 
 			markLogChanged(ctx)
 		}
+	})
+}
+
+/** Start a process held in `conflict` now, without waiting for its port to free. */
+export function startAnyway(ctx: StoreContext, name: string): void {
+	if (ctx.stopping) return
+
+	withEntry(ctx, name, (entry) => {
+		if (entry.process.status !== 'conflict') return
+
+		cancelPortCheck(entry)
+
+		note(entry, 'starting anyway')
+
+		spawnWorkspace(ctx, entry.process.workspace, { portChecked: true })
 	})
 }
 
