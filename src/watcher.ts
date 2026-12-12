@@ -1,6 +1,7 @@
-import { existsSync, type FSWatcher, readdirSync, realpathSync, watch } from 'node:fs'
-import { join, resolve, sep } from 'node:path'
+import { existsSync, type FSWatcher, readdirSync, watch } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { clearTimer, createUnrefTimer } from './timers.js'
+import { isContainedDir } from './workspaces.js'
 
 /** Parent directories Turborepo workspaces live under. */
 const WORKSPACE_DIRS = ['packages', 'apps', 'services']
@@ -85,14 +86,6 @@ export function watchWorkspaces(root: string, onChange: () => void): Watcher {
 
 		drop(childWatchers, dir)
 
-		// Mirror discoverWorkspaces()'s containment check: a symlinked workspace dir must not place
-		// a watcher on a target outside the root.
-		try {
-			if (!realpathSync(dir).startsWith(resolvedRoot + sep)) return
-		} catch {
-			return
-		}
-
 		// A null filename means the platform couldn't report which file changed, so re-discover
 		// to be safe.
 		const w = open(dir, (filename) => {
@@ -116,13 +109,17 @@ export function watchWorkspaces(root: string, onChange: () => void): Watcher {
 
 			try {
 				for (const entry of readdirSync(parent, { withFileTypes: true })) {
-					if (!entry.isDirectory()) continue
+					const dir = join(parent, entry.name)
+
+					// The same test discovery applies: a symlinked workspace dir is followed, but
+					// never to a target outside the root.
+					if (!isContainedDir(entry, dir, resolvedRoot)) continue
 
 					const rearm =
 						(base === undefined || parent === base) &&
 						(replaced === null || replaced === entry.name)
 
-					watchChild(join(parent, entry.name), rearm)
+					watchChild(dir, rearm)
 				}
 			} catch {
 				// Parent dir doesn't exist (yet) — nothing to watch under it.

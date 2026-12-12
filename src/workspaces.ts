@@ -1,4 +1,4 @@
-import { type Dirent, readdirSync, readFileSync, realpathSync } from 'node:fs'
+import { type Dirent, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
 import { sanitizeForDisplay } from './logs/index.js'
 import { declaredPort } from './ports/index.js'
@@ -93,6 +93,25 @@ const displayRank = { package: 0, app: 1, service: 2 } satisfies Record<Workspac
  */
 const startTier = { package: 0, app: 1, service: 1 } satisfies Record<WorkspaceKind, number>
 
+/**
+ * Whether a parent-dir entry at `path` is a workspace dir inside `resolvedRoot`. A symlinked
+ * entry reports as a symlink rather than a directory, so it is followed: its target must be a
+ * directory whose real path stays under the root. Shared with the watcher so both agree on
+ * which dirs count.
+ */
+export function isContainedDir(entry: Dirent, path: string, resolvedRoot: string): boolean {
+	if (!entry.isDirectory() && !entry.isSymbolicLink()) return false
+
+	try {
+		const realPath = realpathSync(path)
+
+		return realPath.startsWith(resolvedRoot + sep) && statSync(realPath).isDirectory()
+	} catch {
+		// Dangling link, a target vanishing mid-scan, or an unreadable path.
+		return false
+	}
+}
+
 export function discoverWorkspaces(root: string): Workspace[] {
 	const results: Workspace[] = []
 
@@ -120,17 +139,9 @@ export function discoverWorkspaces(root: string): Workspace[] {
 		}
 
 		for (const entry of dirEntries) {
-			if (!entry.isDirectory()) continue
-
 			const entryPath = join(base, entry.name)
 
-			try {
-				const realPath = realpathSync(entryPath)
-
-				if (!realPath.startsWith(resolvedRoot + sep)) continue
-			} catch {
-				continue
-			}
+			if (!isContainedDir(entry, entryPath, resolvedRoot)) continue
 
 			const pkg = readPkgJson(join(entryPath, 'package.json'))
 
