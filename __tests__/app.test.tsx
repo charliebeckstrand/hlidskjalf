@@ -3,6 +3,7 @@ import { render as inkRender } from 'ink'
 import { cleanup, render } from 'ink-testing-library'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../src/app.js'
+import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
 import type { Options, Status, WorkspaceProcess } from '../src/types.js'
 
 // The App owns its store (constructed in a `useState` initializer), so there is no prop seam
@@ -46,7 +47,7 @@ const ESC = '\u001B'
 const CTRL_C = '\u0003'
 
 function proc(name: string, status: Status = 'ready'): WorkspaceProcess {
-	return { workspace: { name, kind: 'package', deps: [] }, status, logs: [] }
+	return { workspace: { name, kind: 'package', deps: [] }, status, logs: createLogRing(MAX_LOGS) }
 }
 
 // `useInput` reads `cursor`/`processes` from the render closure, so a state change must flush

@@ -6,7 +6,7 @@ import { useLogScroll } from '../src/hooks/use-log-scroll.js'
 // Drive the hook through Ink's real input pipeline: a fake stdin write is parsed into the same
 // keypress `useInput` hands the hook, so the Home/End and PgUp bindings are exercised end to end.
 function Harness({ total, height }: { total: number; height: number }) {
-	const { start, end, atBottom } = useLogScroll(total, height, 'sel', true)
+	const { start, end, atBottom } = useLogScroll(total, total, height, 'sel', true)
 
 	return <Text>{`${start}|${end}|${atBottom}`}</Text>
 }

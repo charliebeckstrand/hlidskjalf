@@ -6,10 +6,16 @@ import {
 	overallActivity,
 	urlContentWidth,
 } from '../src/layout.js'
+import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
 import type { Status, WorkspaceProcess } from '../src/types.js'
 
 function proc(name: string, url?: string): WorkspaceProcess {
-	return { workspace: { name, kind: 'package', deps: [] }, status: 'ready', logs: [], url }
+	return {
+		workspace: { name, kind: 'package', deps: [] },
+		status: 'ready',
+		logs: createLogRing(MAX_LOGS),
+		url,
+	}
 }
 
 describe('nameColumnWidth', () => {
@@ -126,7 +132,7 @@ describe('overallActivity', () => {
 	const withStatus = (status: Status): WorkspaceProcess => ({
 		workspace: { name: status, kind: 'package', deps: [] },
 		status,
-		logs: [],
+		logs: createLogRing(MAX_LOGS),
 	})
 
 	it('is down for an empty list', () => {

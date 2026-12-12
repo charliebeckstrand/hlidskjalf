@@ -1,4 +1,4 @@
-import { appendLog } from '../logs/index.js'
+import { createLogRing, MAX_LOGS } from '../logs/index.js'
 import type { Workspace } from '../types.js'
 import { escalateKill, isRunning, killTree } from './children.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
@@ -6,7 +6,7 @@ import { clearTimer } from './utilities.js'
 
 export function createEntry(workspace: Workspace): WorkspaceEntry {
 	return {
-		process: { workspace, status: 'pending', logs: [] },
+		process: { workspace, status: 'pending', logs: createLogRing(MAX_LOGS) },
 		child: null,
 		restartTimer: null,
 		startupTimer: null,
@@ -23,7 +23,7 @@ export function createEntry(workspace: Workspace): WorkspaceEntry {
 
 /** Append an internal hlidskjalf status line to a process's (bounded) log buffer. */
 export function note(entry: WorkspaceEntry, message: string): void {
-	appendLog(entry.process.logs, `[hlidskjalf] ${message}`)
+	entry.process.logs.push(`[hlidskjalf] ${message}`)
 }
 
 /** Run `fn` against the named entry, or do nothing if no such entry is tracked. */

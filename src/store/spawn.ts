@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
-import { appendLog, parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
+import { parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
 import type { Workspace } from '../types.js'
 import { truncate } from '../utilities.js'
 import { isRunning } from './children.js'
@@ -168,7 +168,7 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 
 	const { process: proc } = entry
 
-	appendLog(proc.logs, sanitizeForDisplay(line))
+	proc.logs.push(sanitizeForDisplay(line))
 
 	entry.lastOutputAt = now
 

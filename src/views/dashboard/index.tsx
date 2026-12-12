@@ -50,7 +50,8 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 	const selected = processes[safeIndex]
 
 	const logScroll = useLogScroll(
-		selected?.logs.length ?? 0,
+		selected?.logs.total ?? 0,
+		selected?.logs.size ?? 0,
 		logHeight,
 		selected?.workspace.name ?? '',
 		Boolean(selected),
@@ -121,8 +122,8 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 				<Log
 					lines={selected.logs.slice(logScroll.start, logScroll.end)}
 					height={logHeight}
-					startIndex={logScroll.start}
-					hiddenCount={selected.logs.length - logScroll.end}
+					startIndex={selected.logs.total - selected.logs.size + logScroll.start}
+					hiddenCount={selected.logs.size - logScroll.end}
 					atBottom={logScroll.atBottom}
 				/>
 			)}

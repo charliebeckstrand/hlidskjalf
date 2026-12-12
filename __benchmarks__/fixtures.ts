@@ -1,3 +1,4 @@
+import { createLogRing, MAX_LOGS } from '../src/logs/index.js'
 import type { Workspace, WorkspaceKind, WorkspaceProcess } from '../src/types.js'
 
 /**
@@ -64,7 +65,7 @@ export function makeProcesses(count: number): WorkspaceProcess[] {
 	return makeWorkspaces(count).map((workspace) => ({
 		workspace,
 		status: 'ready' as const,
-		logs: [],
+		logs: createLogRing(MAX_LOGS),
 	}))
 }
 

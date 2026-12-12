@@ -1,3 +1,4 @@
+import type { LogRing } from './logs/index.js'
 import type { ThemeName } from './ui/index.js'
 
 export type WorkspaceKind = 'package' | 'app' | 'service'
@@ -28,7 +29,7 @@ export interface WorkspaceProcess {
 	workspace: Workspace
 	status: Status
 	url?: string
-	logs: string[]
+	logs: LogRing
 	metrics?: Metrics
 }
 
