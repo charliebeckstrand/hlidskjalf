@@ -17,25 +17,24 @@ export default defineConfig({
 	// render, so inline the production branch at build time.
 	define: { 'process.env.NODE_ENV': JSON.stringify('production') },
 	deps: {
-		// Bundle the React/Ink runtime into the bin so the CLI is hermetic: it must
-		// not resolve these from the host project, whose React (e.g. 19) may be
-		// incompatible with Ink 5's React-18 reconciler. react-reconciler is pulled
-		// in transitively with ink. Only affects the `index` bin — the `config`
-		// entry doesn't touch React. A bare 'react' entry doesn't cover subpaths, so
-		// the regex also pulls in `react/jsx-runtime`, which every compiled .tsx imports.
-		alwaysBundle: [/^react(\/.*)?$/, 'ink'],
-		// Ink lazily requires react-devtools-core only in dev; it isn't a runtime
-		// dependency here, so keep it external rather than failing to resolve it.
+		// React and Ink are devDependencies, so tsdown bundles them (and react-reconciler, which
+		// ink pulls in) into the bin: the CLI is hermetic, never resolves them from the host
+		// project, and installs nothing else. Ink lazily requires react-devtools-core only in
+		// dev; it isn't installed, so keep it external rather than failing to resolve it.
 		neverBundle: ['react-devtools-core'],
 	},
 	dts: true,
-	banner: {
-		// Real `require` so bundled CJS deps (signal-exit, ws, …) can require()
-		// Node built-ins from this ESM bin.
-		js: [
-			'#!/usr/bin/env node',
+	// The bin needs a shebang, and a real `require` so bundled CJS deps (signal-exit, ws, …)
+	// can require() Node built-ins from ESM. The React-free config entry and its chunk need
+	// neither.
+	banner: ({ fileName }) => {
+		if (fileName.startsWith('config')) return undefined
+
+		const shim = [
 			"import { createRequire as __cjsRequire } from 'node:module';",
 			'const require = __cjsRequire(import.meta.url);',
-		].join('\n'),
+		]
+
+		return { js: (fileName === 'index.js' ? ['#!/usr/bin/env node', ...shim] : shim).join('\n') }
 	},
 })
