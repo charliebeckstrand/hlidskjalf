@@ -17,10 +17,3 @@ coverage
 
 .claude/launch.json
 .claude/settings.local.json
-
-# Skill outputs
-council-transcript-*.md
-council-report-*.html
-debate-*.md
-deliberate-*.md
-deliberate-*.html
