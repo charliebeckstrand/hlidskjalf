@@ -63,6 +63,17 @@ export interface LaunchOptions {
 	rows?: number
 }
 
+/**
+ * The suite's environment minus CI markers. Ink treats `CI` or `CONTINUOUS_INTEGRATION` as a
+ * non-interactive run and draws only the final frame at exit, which on a CI runner would leave
+ * the pty blank until the bin quits.
+ */
+function terminalEnv(): Record<string, string> {
+	const { CI: _ci, CONTINUOUS_INTEGRATION: _ciAlt, ...env } = process.env
+
+	return env as Record<string, string>
+}
+
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 export function launch({ cwd, columns = 100, rows = 30 }: LaunchOptions): Session {
@@ -82,7 +93,7 @@ export function launch({ cwd, columns = 100, rows = 30 }: LaunchOptions): Sessio
 		cols: columns,
 		rows,
 		cwd,
-		env: process.env as Record<string, string>,
+		env: terminalEnv(),
 	})
 
 	pty.onData((data) => {
