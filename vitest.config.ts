@@ -8,25 +8,26 @@ export default defineConfig({
 		coverage: {
 			provider: 'v8',
 			include: ['src/**'],
-			// The Ink view layer, the CLI entry, and the React hooks bound to Ink's runtime
-			// are render code, exercised by hand rather than unit tests; type-only and
-			// re-export barrels have no executable lines. Excluding them keeps the threshold
-			// a measure of the business logic, where the testable code deliberately lives.
+			// Views and hooks are measured too: ink-testing-library renders them in-process. The CLI
+			// entry is left out because only the e2e suite (`pnpm test:e2e`) runs it, in a child
+			// process this report can't see. Type-only files and re-export barrels have no
+			// executable lines.
 			exclude: [
-				'src/**/*.tsx',
-				'src/hooks/**',
+				'src/index.tsx',
 				'src/**/types.ts',
+				'src/hooks/index.ts',
 				'src/ui/index.ts',
 				'src/metrics/index.ts',
 				'src/platform/index.ts',
+				'src/views/**/index.ts',
 			],
 			// lcov is what CI uploads to Codecov.
 			reporter: ['text', 'html', 'lcov'],
 			thresholds: {
-				statements: 95,
-				branches: 84,
-				functions: 95,
-				lines: 97,
+				statements: 99,
+				branches: 97,
+				functions: 98,
+				lines: 99,
 			},
 		},
 	},
