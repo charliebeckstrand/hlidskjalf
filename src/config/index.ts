@@ -1,25 +1,13 @@
 /**
- * Public configuration surface (the `config` build entry — `defineConfig` is what a
- * `hlidskjalf.config.ts` imports) plus the loader that resolves persisted config. The
- * loader internals (validation and the two sources) live in {@link ./utilities.ts}.
+ * Persisted configuration. {@link ./public.ts} is the published library surface
+ * (`defineConfig`, `Config`); {@link ./types.ts} the config shape; {@link ./utilities.ts}
+ * validation and the two sources `loadConfig` below merges for the bin.
  */
 
 import type { Config } from './types.js'
 import { fromConfigFile, fromPackageJson } from './utilities.js'
 
-export type { Config } from './types.js'
-
-/**
- * Identity helper that gives a `hlidskjalf.config.ts` full type checking:
- *
- * ```ts
- * import { defineConfig } from 'hlidskjalf'
- * export default defineConfig({ order: 'run', metrics: true })
- * ```
- */
-export function defineConfig(config: Config): Config {
-	return config
-}
+export { type Config, defineConfig } from './public.js'
 
 /**
  * Resolve persisted configuration for the project at `root`. A dedicated config file

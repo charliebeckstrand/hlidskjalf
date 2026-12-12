@@ -3,7 +3,7 @@ import { defineConfig } from 'tsdown'
 export default defineConfig({
 	// `index` is the CLI bin; `config` is the public library surface that a
 	// `hlidskjalf.config.ts` imports `defineConfig` from.
-	entry: { index: 'src/index.tsx', config: 'src/config/index.ts' },
+	entry: { index: 'src/index.tsx', config: 'src/config/public.ts' },
 	format: 'esm',
 	platform: 'node',
 	target: 'node22',
@@ -25,16 +25,14 @@ export default defineConfig({
 	},
 	dts: true,
 	// The bin needs a shebang, and a real `require` so bundled CJS deps (signal-exit, ws, …)
-	// can require() Node built-ins from ESM. The React-free config entry and its chunk need
-	// neither.
-	banner: ({ fileName }) => {
-		if (fileName.startsWith('config')) return undefined
-
-		const shim = [
-			"import { createRequire as __cjsRequire } from 'node:module';",
-			'const require = __cjsRequire(import.meta.url);',
-		]
-
-		return { js: (fileName === 'index.js' ? ['#!/usr/bin/env node', ...shim] : shim).join('\n') }
-	},
+	// can require() Node built-ins from ESM. Every bundled CJS dep lands in the bin's own
+	// chunk; the config entry and the shared chunks need neither.
+	banner: ({ fileName }) =>
+		fileName === 'index.js'
+			? [
+					'#!/usr/bin/env node',
+					"import { createRequire as __cjsRequire } from 'node:module';",
+					'const require = __cjsRequire(import.meta.url);',
+				].join('\n')
+			: undefined,
 })

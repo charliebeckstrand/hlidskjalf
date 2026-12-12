@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   listed as dependencies, so installing hlidskjalf pulled in 38 packages (about 25 MB) that
   nothing loaded. They're now build-time only, which brings an install down to about 0.5 MB.
 
+### Removed
+
+- **`loadConfig` is no longer exported from the package** — it was the bin's internal config
+  loader and was never documented. The package now exports only `defineConfig` and the
+  `Config` type.
+
 ## [0.4.7]
 
 ### Changed
