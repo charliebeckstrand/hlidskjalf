@@ -111,12 +111,19 @@ export function columnWidths(
 export const MIN_LOG_PANEL_HEIGHT = 3
 
 /**
+ * Rows the log panel's box spends on everything except log lines: its top and bottom
+ * border (2), the "Logs" label (1) and the blank row under it (1). The view sizes the box
+ * as the scrollback height plus this, so the two can't drift apart.
+ */
+export const LOG_PANEL_FRAME_ROWS = 4
+
+/**
  * Fixed rows the dashboard spends on everything except log lines: the header (4),
- * the table header (2), the panel's own margin/border/label (5), and one row of
+ * the table header (2), the log panel's top margin (1) and frame, and one row of
  * slack so the assembled frame stays a line clear of the bottom and can't scroll the
  * header off the top.
  */
-const NON_LOG_CHROME = 12
+const NON_LOG_CHROME = 4 + 2 + 1 + LOG_PANEL_FRAME_ROWS + 1
 
 /**
  * Height of the scrollback area inside the log panel: rows left after the fixed

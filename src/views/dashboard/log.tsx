@@ -1,5 +1,6 @@
 import { Box, Text } from 'ink'
 import { memo } from 'react'
+import { LOG_PANEL_FRAME_ROWS } from '../../layout.js'
 import { logRowKeys } from '../../logs/index.js'
 import { colors } from '../../ui/index.js'
 import { Panel } from '../primitives/index.js'
@@ -40,7 +41,7 @@ export const Log = memo(
 		// No `overflow="hidden"`: each row is a single truncated line and the fills pad to the
 		// panel height, so nothing spills, and clipping made Ink re-slice every row each frame.
 		return (
-			<Panel height={height + 3} marginX={1} marginTop={1}>
+			<Panel height={height + LOG_PANEL_FRAME_ROWS} marginX={1} marginTop={1}>
 				<Box marginBottom={1}>
 					<Text color={colors.accentBright} bold>
 						Logs
