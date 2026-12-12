@@ -18,7 +18,6 @@ import {
 	stopProcess,
 } from './control.js'
 import { killAllSync, shutdown, start } from './lifecycle.js'
-import { addWorkspace, removeWorkspace } from './reconcile.js'
 import { getLog, getSnapshot, subscribe } from './snapshot.js'
 import type { Store, StoreContext } from './types.js'
 
@@ -61,7 +60,5 @@ export function createStore(opts: Options): Store {
 		resumeProcess: (name) => resumeProcess(ctx, name),
 		killProcess: (name) => killProcess(ctx, name),
 		clearLogs: (name) => clearLogs(ctx, name),
-		addWorkspace: (workspace) => addWorkspace(ctx, workspace),
-		removeWorkspace: (name) => removeWorkspace(ctx, name),
 	}
 }

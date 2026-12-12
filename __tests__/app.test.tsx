@@ -24,8 +24,6 @@ const mock = vi.hoisted(() => {
 		resumeProcess: vi.fn(),
 		killProcess: vi.fn(),
 		clearLogs: vi.fn(),
-		addWorkspace: vi.fn(),
-		removeWorkspace: vi.fn(),
 	}
 
 	return { store, createStore: vi.fn(() => store) }

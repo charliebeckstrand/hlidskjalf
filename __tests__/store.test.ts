@@ -165,6 +165,13 @@ function get(name: string): ProcessRow | undefined {
 	return store.getSnapshot().find((p) => p.workspace.name === name)
 }
 
+/** Fire a watch-mode rediscovery that finds exactly `workspaces`. Needs `watch: true`. */
+function discover(...workspaces: Workspace[]): void {
+	hoisted.discovered.current = workspaces
+
+	hoisted.watchOnChange.current?.()
+}
+
 function makeStore(opts: Partial<Options> = {}): Store {
 	return createStore({
 		root: '/root',
@@ -179,6 +186,9 @@ function makeStore(opts: Partial<Options> = {}): Store {
 
 beforeEach(() => {
 	hoisted.discovered.current = [APP]
+
+	// A store built without watch mode must not reach a previous test's rediscovery.
+	hoisted.watchOnChange.current = null
 
 	// killTree signals the child's group via process.kill(-pid). Fake pids aren't real
 	// groups, so intercept and drive the matching fake child instead.
@@ -225,8 +235,6 @@ describe('createStore', () => {
 			'stopProcess',
 			'restartProcess',
 			'clearLogs',
-			'addWorkspace',
-			'removeWorkspace',
 		] as const) {
 			expect(typeof store[method]).toBe('function')
 		}
@@ -435,7 +443,7 @@ describe('lifecycle', () => {
 	it('releases the app gate when a package is removed mid-startup', async () => {
 		hoisted.discovered.current = [LIB, { name: 'web', kind: 'app', deps: ['lib'] }]
 
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
@@ -443,7 +451,7 @@ describe('lifecycle', () => {
 
 		// A rediscovery drops lib while it's still building (reachable in watch mode). Its entry
 		// vanishes, so the gate must release on the missing status rather than wait forever.
-		store.removeWorkspace('lib')
+		discover({ name: 'web', kind: 'app', deps: ['lib'] })
 
 		await flush()
 
@@ -1168,35 +1176,35 @@ describe('process isolation', () => {
 
 describe('dynamic workspaces', () => {
 	it('spawns a workspace added after startup and shows it in the snapshot', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
-		store.addWorkspace(LIB)
+		discover(APP, LIB)
 
 		expect(childFor('lib')).toBeDefined()
 
 		expect(get('lib')?.status).toBe('building')
 	})
 
-	it('ignores adding a workspace that already exists', async () => {
-		store = makeStore()
+	it('does not respawn a workspace a rediscovery still lists', async () => {
+		store = makeStore({ watch: true })
 
 		await store.start()
 
-		store.addWorkspace(APP)
+		discover(APP)
 
 		expect(spawnCount('web')).toBe(1)
 	})
 
 	it('stops, forgets, and hides a removed workspace', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
 		const child = childFor('web')
 
-		store.removeWorkspace('web')
+		discover()
 
 		await flush()
 
@@ -1206,11 +1214,11 @@ describe('dynamic workspaces', () => {
 	})
 
 	it('does not restart a removed workspace when its child exits', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
-		store.removeWorkspace('web')
+		discover()
 
 		await flush()
 
@@ -1220,7 +1228,7 @@ describe('dynamic workspaces', () => {
 	})
 
 	it('isolates a re-added workspace from a prior child closing late', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
@@ -1232,9 +1240,9 @@ describe('dynamic workspaces', () => {
 
 		// Remove, then immediately re-add under the same name while the first child's
 		// SIGTERM-triggered close is still in flight.
-		store.removeWorkspace('web')
+		discover()
 
-		store.addWorkspace(APP)
+		discover(APP)
 
 		const second = childFor('web')
 
@@ -1255,14 +1263,6 @@ describe('dynamic workspaces', () => {
 		expect(spawnCount('web')).toBe(2)
 
 		expect(logs('web').some((l) => l.includes('exited unexpectedly'))).toBe(false)
-	})
-
-	it('ignores removing an unknown workspace', async () => {
-		store = makeStore()
-
-		await store.start()
-
-		expect(() => store.removeWorkspace('nonexistent')).not.toThrow()
 	})
 
 	it('rediscovers on a watch event: spawns appeared workspaces, drops vanished ones', async () => {
@@ -1306,7 +1306,7 @@ describe('dynamic workspaces', () => {
 	})
 
 	it('wakes a paused workspace before removing it, so it is not left suspended', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
@@ -1318,7 +1318,7 @@ describe('dynamic workspaces', () => {
 
 		const pid = child?.pid ?? 0
 
-		store.removeWorkspace('web')
+		discover()
 
 		await flush()
 
@@ -1464,11 +1464,11 @@ describe('process-group ownership', () => {
 	it('does not spawn an app removed while the package gate is closed', async () => {
 		hoisted.discovered.current = [LIB, GATED_WEB]
 
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
-		store.removeWorkspace('web')
+		discover(LIB)
 
 		childFor('lib')?.out('Watching for changes\n')
 
@@ -1481,13 +1481,13 @@ describe('process-group ownership', () => {
 	it('does not spawn an app twice when it is re-added while the package gate is closed', async () => {
 		hoisted.discovered.current = [LIB, GATED_WEB]
 
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
-		store.removeWorkspace('web')
+		discover(LIB)
 
-		store.addWorkspace(GATED_WEB)
+		discover(LIB, GATED_WEB)
 
 		childFor('lib')?.out('Watching for changes\n')
 
@@ -1590,7 +1590,7 @@ describe('process-group ownership', () => {
 	})
 
 	it('reaches a removed workspace that is still draining on quit', async () => {
-		store = makeStore()
+		store = makeStore({ watch: true })
 
 		await store.start()
 
@@ -1600,7 +1600,7 @@ describe('process-group ownership', () => {
 
 		child.deferClose = true
 
-		store.removeWorkspace('web')
+		discover()
 
 		vi.mocked(process.kill).mockClear()
 
@@ -1884,20 +1884,6 @@ describe('discovery filtering', () => {
 })
 
 describe('guards and races', () => {
-	it('ignores addWorkspace once shutdown has begun', async () => {
-		store = makeStore()
-
-		await store.start()
-
-		await store.shutdown()
-
-		store.addWorkspace(LIB)
-
-		expect(get('lib')).toBeUndefined()
-
-		expect(childFor('lib')).toBeUndefined()
-	})
-
 	it('ignores a watch rediscovery that fires after shutdown', async () => {
 		hoisted.discovered.current = [APP]
 
