@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **React runs its production build** — the bin bundles React but never set `NODE_ENV`, so
+  every render ran React's development build, and `react/jsx-runtime` was resolved from
+  `node_modules` instead of bundled. The bin now inlines `NODE_ENV=production` and bundles
+  the JSX runtime, which cuts CPU under heavy log output and shrinks the bin from 689 KB
+  to 419 KB.
+
 ## [0.4.6]
 
 ### Changed
