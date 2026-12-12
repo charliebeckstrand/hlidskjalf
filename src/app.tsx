@@ -1,5 +1,6 @@
-import { useApp, useInput, useStdin } from 'ink'
+import { useApp, useInput } from 'ink'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRawModeSupported } from './hooks/index.js'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
 import { createFrameScheduler } from './ui/index.js'
@@ -16,12 +17,7 @@ type Phase = 'loading' | 'running'
 export function App({ options }: Props) {
 	const { exit } = useApp()
 
-	// Piped or redirected stdin (CI, `hlidskjalf < /dev/null`, no PTY) can't enter raw mode;
-	// an unconditional useInput would throw at mount and crash the app. Gate every key handler
-	// on support so the dashboard still renders read-only instead. Ink reports support as
-	// `stdin.isTTY`, which is undefined (not false) on redirected stdin, and `useInput` treats an
-	// undefined `isActive` as active — so coerce it.
-	const isRawModeSupported = useStdin().isRawModeSupported === true
+	const isRawModeSupported = useRawModeSupported()
 
 	const [store] = useState(() => createStore(options))
 
