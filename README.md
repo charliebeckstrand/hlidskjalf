@@ -119,7 +119,7 @@ shown without a holder.
 | --- | --- |
 | `↑` / `↓` (or `k` / `j`) | Move the selection between workspaces |
 | `s` | Stop the selected workspace (or start it again if stopped) |
-| `p` | Pause the selected workspace with `SIGSTOP` (or resume it with `SIGCONT`) |
+| `p` | Pause the selected workspace with `SIGSTOP` (or resume it with `SIGCONT`); not on Windows |
 | `x` | Force-kill the selected workspace with `SIGKILL`, without restarting it |
 | `r` | Restart the selected workspace |
 | `f` | Start a workspace waiting on a port conflict anyway |
@@ -128,6 +128,18 @@ shown without a holder.
 | `Home` / `End` | Jump to the oldest / newest log line |
 | `?` | Toggle help |
 | `q` | Quit |
+
+## Platforms
+
+hlidskjalf runs on Linux, macOS and Windows (Windows Terminal or another terminal with
+VT support). Each workspace's dev process runs in its own process tree, so stopping it
+also stops the server it spawned. On Windows:
+
+- Stopping is always forceful (`taskkill /T /F`): Windows console programs have no
+  equivalent of `SIGTERM`, so dev servers don't get a chance to clean up.
+- Pause (`p`) isn't available, because Windows has no `SIGSTOP`.
+- CPU and memory come from `Win32_Process` through one long-lived PowerShell process;
+  memory is the working set.
 
 ## License
 

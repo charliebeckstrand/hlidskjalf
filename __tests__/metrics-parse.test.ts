@@ -5,6 +5,7 @@ import {
 	parseCpuTime,
 	parseProcStat,
 	parsePsOutput,
+	parseWin32Processes,
 	sumTickDeltas,
 } from '../src/metrics/parse.js'
 
@@ -238,5 +239,32 @@ describe('cpuPercentFromTicks', () => {
 		expect(cpuPercentFromTicks(100, 900, 1)).toBe(100)
 
 		expect(cpuPercentFromTicks(900, 1000, 4)).toBe(400)
+	})
+})
+
+describe('parseWin32Processes', () => {
+	it('links children and converts 100 ns CPU time to USER_HZ ticks and bytes', () => {
+		const { children, stats } = parseWin32Processes(
+			['0 0 0 8192', '4 0 10000000 1024', '100 4 2500000 2048', '101 100 0 4096', ''].join('\r\n'),
+		)
+
+		expect(stats.get(4)).toEqual({ cputimeTicks: 100, rss: 1024 })
+
+		expect(stats.get(100)).toEqual({ cputimeTicks: 25, rss: 2048 })
+
+		expect(children.get(4)).toEqual([100])
+
+		expect(children.get(100)).toEqual([101])
+
+		// The idle process is its own parent; it must not become its own child.
+		expect(stats.has(0)).toBe(false)
+
+		expect(children.get(0)).toEqual([4])
+	})
+
+	it('skips short or malformed rows and floors a bad number to 0', () => {
+		const { stats } = parseWin32Processes('garbage\nx 1 2 3\n42 1 abc 64\n')
+
+		expect([...stats]).toEqual([[42, { cputimeTicks: 0, rss: 64 }]])
 	})
 })

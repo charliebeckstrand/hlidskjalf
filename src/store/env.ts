@@ -26,6 +26,28 @@ export const ENV_ALLOWLIST = new Set([
 	'EDITOR',
 	'DISPLAY',
 	'HOSTNAME',
+	// Windows. Without SystemRoot, Node's crypto and networking fail to initialise; without
+	// ComSpec and PATHEXT, a `.cmd` shim (pnpm's, and every package bin) can't be resolved or
+	// run; pnpm, corepack and npm keep their stores and config under APPDATA/LOCALAPPDATA.
+	// Windows matches variable names case-insensitively, so these reach `Path`-style spellings.
+	'SystemRoot',
+	'SystemDrive',
+	'windir',
+	'ComSpec',
+	'PATHEXT',
+	'USERPROFILE',
+	'USERNAME',
+	'HOMEDRIVE',
+	'HOMEPATH',
+	'APPDATA',
+	'LOCALAPPDATA',
+	'ProgramData',
+	'ProgramFiles',
+	'ProgramFiles(x86)',
+	'CommonProgramFiles',
+	'NUMBER_OF_PROCESSORS',
+	'PROCESSOR_ARCHITECTURE',
+	'OS',
 ])
 
 /** Build a child-process environment containing only allowlisted variables. */

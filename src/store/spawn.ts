@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 import { parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
+import { ownGroupOptions, resolveInvocation } from '../platform/index.js'
 import { addressInUsePort } from '../ports/index.js'
 import { clearTimer, createUnrefTimer } from '../timers.js'
 import type { Workspace } from '../types.js'
@@ -53,15 +54,23 @@ export function spawnWorkspace(
 		return
 	}
 
-	const child = spawn('pnpm', ['--filter', workspace.name, 'run', 'dev'], {
+	const { file, args, options } = resolveInvocation('pnpm', [
+		'--filter',
+		workspace.name,
+		'run',
+		'dev',
+	])
+
+	const child = spawn(file, args, {
+		...options,
 		cwd: ctx.root,
 		stdio: 'pipe',
 		env: safeEnv(),
-		// Own process group per dev process. Sharing ours means a toolchain that tears
+		// Own process tree per dev process. Sharing our group means a toolchain that tears
 		// itself down via `kill -- -<pgid>` also signals hlidskjalf, whose SIGTERM handler
-		// then exits the UI. A dedicated group also reaps the real server under `pnpm`
+		// then exits the UI. A dedicated tree also reaps the real server under `pnpm`
 		// instead of orphaning it.
-		detached: true,
+		...ownGroupOptions(),
 	})
 
 	// Owned until its stdio closes, independent of the entry: see `StoreContext.groups`.
@@ -333,7 +342,10 @@ function handleUnexpectedExit(
 
 function rebuildFsevents(ctx: StoreContext): Promise<void> {
 	return new Promise((resolve) => {
-		const child: ChildProcess = spawn('pnpm', ['rebuild', 'fsevents'], {
+		const { file, args, options } = resolveInvocation('pnpm', ['rebuild', 'fsevents'])
+
+		const child: ChildProcess = spawn(file, args, {
+			...options,
 			cwd: ctx.root,
 			// Discard stdio rather than pipe it: nothing reads this child's output, and a piped
 			// node-gyp build that out-writes the OS pipe buffer (~64KB) would block on write and

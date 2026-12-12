@@ -18,6 +18,7 @@ export default defineConfig({
 				'src/**/types.ts',
 				'src/ui/index.ts',
 				'src/metrics/index.ts',
+				'src/platform/index.ts',
 			],
 			// lcov is what CI uploads to Codecov.
 			reporter: ['text', 'html', 'lcov'],
