@@ -19,7 +19,8 @@ export default defineConfig({
 				'src/ui/index.ts',
 				'src/metrics/index.ts',
 			],
-			reporter: ['text', 'html'],
+			// lcov is what CI uploads to Codecov.
+			reporter: ['text', 'html', 'lcov'],
 			thresholds: {
 				statements: 95,
 				branches: 84,

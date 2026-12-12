@@ -3,6 +3,9 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Main's own coverage is the base Codecov compares each PR against.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -34,6 +37,15 @@ jobs:
 
       # Runs the suite with coverage so the thresholds in vitest.config.ts gate the PR.
       - run: pnpm test:coverage
+
+      # One report per commit: the legs run the same suite, so upload from the dev version.
+      # A fork PR has no access to the token; the upload then fails without failing the job.
+      - if: matrix.node == 24
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./coverage/lcov.info
+          disable_search: true
 
       - run: pnpm build
 

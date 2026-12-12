@@ -3,6 +3,7 @@
 ![NPM Version](https://img.shields.io/npm/v/hlidskjalf)
 ![NPM Last Update](https://img.shields.io/npm/last-update/hlidskjalf)
 ![GitHub License](https://img.shields.io/github/license/charliebeckstrand/hlidskjalf?v=2)
+[![codecov](https://codecov.io/gh/charliebeckstrand/hlidskjalf/graph/badge.svg)](https://codecov.io/gh/charliebeckstrand/hlidskjalf)
 
 A Terminal User Interface for visualizing Turborepo tasks, built with [Ink](https://npm.im/ink).
 
