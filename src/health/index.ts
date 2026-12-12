@@ -11,4 +11,3 @@ export {
 	type HeartbeatDeps,
 	type Monitored,
 } from './heartbeat.js'
-export { probe } from './probe.js'

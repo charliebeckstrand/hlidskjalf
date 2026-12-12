@@ -7,7 +7,7 @@ import { clearTimer, createUnrefTimer } from '../timers.js'
  * frame re-measures and re-tokenises every styled cell on screen, so halving the rate from
  * 20 fps cut a busy dashboard's CPU by about a third in `pnpm soak`.
  */
-export const FRAME_INTERVAL_MS = 100
+const FRAME_INTERVAL_MS = 100
 
 export interface FrameScheduler {
 	/**

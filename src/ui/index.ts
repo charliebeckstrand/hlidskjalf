@@ -7,9 +7,9 @@
  */
 
 export { cpuColor, formatCpu, formatMem, memColor } from './format.js'
-export { createFrameScheduler, FRAME_INTERVAL_MS, type FrameScheduler } from './frame.js'
+export { createFrameScheduler, type FrameScheduler } from './frame.js'
 export { HINTS } from './hints.js'
-export { createSpinnerClock, SPINNER_FRAMES, type SpinnerClock, spinnerClock } from './spinner.js'
+export { type SpinnerClock, spinnerClock } from './spinner.js'
 export { enterAltScreen, hyperlink, truncateEnd } from './terminal.js'
 export {
 	type ColorPalette,

@@ -6,7 +6,7 @@ import {
 	parseCpuTime,
 	parseProcStat,
 	parsePsOutput,
-} from '../src/metrics/index.js'
+} from '../src/metrics/parse.js'
 import { ENV_ALLOWLIST, safeEnv } from '../src/store/env.js'
 import { makePsOutput, PROC_STAT } from './fixtures.js'
 

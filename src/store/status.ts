@@ -26,7 +26,7 @@ export function setStatus(ctx: StoreContext, name: string, status: Status): void
 	})
 }
 
-export function notifyDependents(ctx: StoreContext, failedName: string): void {
+function notifyDependents(ctx: StoreContext, failedName: string): void {
 	for (const entry of ctx.entries.values()) {
 		if (entry.process.workspace.deps.includes(failedName)) {
 			note(entry, `warning: dependency ${failedName} entered error state`)
