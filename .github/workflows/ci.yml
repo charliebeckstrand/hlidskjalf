@@ -77,6 +77,12 @@ jobs:
 
       - run: pnpm build
 
+      # TEMPORARY tour with screen dumps.
+      - run: pnpm exec vitest run --config vitest.e2e.config.ts __e2e__/tour.e2e.ts --silent=false
+        continue-on-error: true
+
+      - run: pnpm test:e2e
+
   # Single stable check for the main ruleset to require, so matrix changes
   # don't rename the required status. always() makes it report on failure or
   # cancellation instead of being skipped, which rulesets would treat as passing.
