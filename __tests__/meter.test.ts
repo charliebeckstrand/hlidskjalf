@@ -85,7 +85,13 @@ beforeEach(() => {
 	Object.defineProperty(process, 'platform', { value: 'linux', configurable: true })
 })
 
+const realPlatform = process.platform
+
 afterEach(() => {
+	// Restore the host platform: a later file in this worker that branches on it, such as the
+	// Windows-only live test, must see the real OS.
+	Object.defineProperty(process, 'platform', { value: realPlatform, configurable: true })
+
 	vi.useRealTimers()
 
 	vi.restoreAllMocks()
