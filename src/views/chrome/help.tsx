@@ -17,6 +17,8 @@ const BINDINGS: ReadonlyArray<readonly [keys: string, action: string]> = [
 	['c', 'Clear logs'],
 	['PgUp/PgDn', 'Scroll logs'],
 	['Home/End', 'Jump to oldest / newest logs'],
+	['/', 'Search logs (Enter keeps it, Esc clears it)'],
+	['n/N', 'Next / previous match'],
 	['?', 'Toggle help'],
 	['q', 'Quit'],
 ]

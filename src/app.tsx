@@ -1,6 +1,7 @@
 import { useApp, useInput } from 'ink'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { FramesContext, useRawModeSupported } from './hooks/index.js'
+import { appendQuery, type SearchState } from './logs/index.js'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
 import { createFrameScheduler } from './ui/index.js'
@@ -51,6 +52,8 @@ export function App({ options }: Props) {
 	const [phase, setPhase] = useState<Phase>('loading')
 
 	const [showHelp, setShowHelp] = useState(false)
+
+	const [search, setSearch] = useState<SearchState>({ query: '', editing: false })
 
 	const [cursorState, setCursor] = useState(0)
 
@@ -142,7 +145,28 @@ export function App({ options }: Props) {
 
 	useInput(
 		(input, key) => {
-			if (input === 'q' || (key.ctrl && input === 'c')) {
+			if (key.ctrl && input === 'c') {
+				stop()
+
+				return
+			}
+
+			// The open search prompt captures every key, so `q`, `?` and the action keys type
+			// into the query instead of acting. A chunk of several keys appends whole.
+			if (search.editing) {
+				if (key.escape) setSearch({ query: '', editing: false })
+				else if (key.return) setSearch((s) => ({ ...s, editing: false }))
+				else if (key.backspace || key.delete) {
+					setSearch((s) => ({ ...s, query: s.query.slice(0, -1) }))
+				} else if (key.ctrl && input === 'u') setSearch((s) => ({ ...s, query: '' }))
+				else if (!key.ctrl && !key.meta) {
+					setSearch((s) => ({ ...s, query: appendQuery(s.query, input) }))
+				}
+
+				return
+			}
+
+			if (input === 'q') {
 				stop()
 
 				return
@@ -157,6 +181,18 @@ export function App({ options }: Props) {
 			// While help is open it captures all other input; Esc closes it.
 			if (showHelp) {
 				if (key.escape) setShowHelp(false)
+
+				return
+			}
+
+			if (input === '/') {
+				setSearch({ query: '', editing: true })
+
+				return
+			}
+
+			if (key.escape && search.query !== '') {
+				setSearch({ query: '', editing: false })
 
 				return
 			}
@@ -213,6 +249,7 @@ export function App({ options }: Props) {
 					selectedIndex={cursor}
 					title={options.title}
 					showMetrics={options.showMetrics}
+					search={search}
 				/>
 			)}
 		</FramesContext>

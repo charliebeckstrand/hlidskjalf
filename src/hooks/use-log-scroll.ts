@@ -1,6 +1,6 @@
 import { useInput } from 'ink'
 import { useState } from 'react'
-import { reconcileScroll, visibleLogRange } from '../logs/index.js'
+import { reconcileScroll, revealLine, visibleLogRange } from '../logs/index.js'
 import { useRawModeSupported } from './use-raw-mode-supported.js'
 
 export interface LogScroll {
@@ -10,6 +10,11 @@ export interface LogScroll {
 	end: number
 	/** True when the viewport is pinned to the newest line (follow mode). */
 	atBottom: boolean
+	/**
+	 * Scroll just far enough to show the held line at `index` (counted from the oldest held
+	 * line): a line already in view leaves the viewport where it is.
+	 */
+	reveal(index: number): void
 }
 
 /**
@@ -89,5 +94,7 @@ export function useLogScroll(
 		{ isActive: active },
 	)
 
-	return { start, end, atBottom: Math.min(scroll, maxScroll) === 0 }
+	const reveal = (index: number) => setScroll((s) => revealLine(index, size, height, s))
+
+	return { start, end, atBottom: Math.min(scroll, maxScroll) === 0, reveal }
 }

@@ -157,6 +157,8 @@ shown without a holder.
 | `c` | Clear the logs for the selected workspace |
 | `PgUp` / `PgDn` | Scroll the log panel up / down a page |
 | `Home` / `End` | Jump to the oldest / newest log line |
+| `/` | Search the selected workspace's logs; Enter keeps the search, Esc clears it |
+| `n` / `N` | Jump to the next / previous match |
 | `?` | Toggle help |
 | `q` | Quit |
 
