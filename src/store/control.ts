@@ -1,6 +1,6 @@
 import { isRunning, killTree } from './children.js'
 import { beginTeardown, clearTimers, note, withEntry } from './entry.js'
-import { markChanged, markLogChanged } from './snapshot.js'
+import { markLogChanged } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import { setStatus } from './status.js'
 import type { StoreContext } from './types.js'
@@ -27,7 +27,7 @@ export function stopProcess(ctx: StoreContext, name: string): void {
 		if (wasLive) {
 			note(entry, 'stopping (SIGTERM)...')
 
-			markChanged(ctx)
+			markLogChanged(ctx)
 		}
 	})
 }
@@ -60,7 +60,7 @@ export function restartProcess(ctx: StoreContext, name: string): void {
 		if (wasLive) {
 			note(entry, 'stopping for restart (SIGTERM)...')
 
-			markChanged(ctx)
+			markLogChanged(ctx)
 		}
 	})
 }
@@ -132,7 +132,7 @@ export function killProcess(ctx: StoreContext, name: string): void {
 		if (wasLive) {
 			note(entry, 'killing (SIGKILL)...')
 
-			markChanged(ctx)
+			markLogChanged(ctx)
 		}
 	})
 }

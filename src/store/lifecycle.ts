@@ -8,7 +8,7 @@ import { escalateKill, isRunning, killTree } from './children.js'
 import { discoverFiltered, sortForDisplay } from './discovery.js'
 import { clearTimers, createEntry, note } from './entry.js'
 import { rediscover } from './reconcile.js'
-import { markChanged } from './snapshot.js'
+import { markChanged, markLogChanged, subscribe } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import { setStatus } from './status.js'
 import type { StoreContext } from './types.js'
@@ -77,7 +77,7 @@ async function spawnAll(ctx: StoreContext, workspaces: Workspace[]): Promise<voi
 		if (failedDeps.length > 0) {
 			note(entry, `warning: dependency ${failedDeps.join(', ')} failed — starting anyway`)
 
-			markChanged(ctx)
+			markLogChanged(ctx)
 		}
 
 		spawnWorkspace(ctx, workspace)
@@ -138,13 +138,13 @@ function waitForPackages(ctx: StoreContext, names: string[]): Promise<void> {
 			// Shutdown kills the packages without settling their status, so release on it too
 			// rather than leave this listener (and spawnAll) pending forever.
 			if (remaining.size === 0 || ctx.stopping) {
-				ctx.listeners.delete(check)
+				unsubscribe()
 
 				resolve()
 			}
 		}
 
-		ctx.listeners.add(check)
+		const unsubscribe = subscribe(ctx, check)
 
 		check()
 	})
