@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Less CPU and memory while logs stream** — the bundled terminal renderer now uses a newer
   ANSI styling library that skips redundant work for every character on screen. With six busy
   dev servers, CPU drops by about 40% and memory by about 30 MB.
+- **`niflheim` looks like ice** — its accent moved from cyan to a glacial blue, so it no longer
+  reads as a faint variant of the default theme.
 
 ### Removed
 

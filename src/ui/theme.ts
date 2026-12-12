@@ -59,11 +59,11 @@ export const themes = {
 		url: '#E8EBFD',
 		...SHARED,
 	},
-	// Frost and mist — icy cyans, frost-white highlights.
+	// Ice — glacial blues, frost-white highlights.
 	niflheim: {
-		accent: '#22D3EE',
-		accentBright: '#92E9F7',
-		url: '#E7FAFD',
+		accent: '#38A9F5',
+		accentBright: '#82C8FA',
+		url: '#EBF6FE',
 		...SHARED,
 	},
 	// Fire — molten oranges, ember golds, lime success.
