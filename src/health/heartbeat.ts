@@ -5,7 +5,7 @@ import { probe } from './probe.js'
 /** How often the health sweep runs. */
 const HEARTBEAT_INTERVAL_MS = 10_000
 
-/** Output silence after which a `ready`/`watching` process is probed and, if dead, marked idle. */
+/** Output silence after which a `ready`/`watching` process with a URL is probed and, if dead, marked idle. */
 const IDLE_THRESHOLD_MS = 300_000
 
 /**
@@ -39,6 +39,7 @@ export interface Heartbeat {
  * Periodic health monitor. A dev server gone quiet for a while might be wedged or
  * just idle; the heartbeat probes its URL to tell the difference, marking it `idle`
  * when unreachable and restoring it when output or a successful probe shows it's alive.
+ * A process without a URL is never idled: silence alone is normal for a watch build.
  */
 export function createHeartbeat(deps: HeartbeatDeps): Heartbeat {
 	// A probe settles asynchronously, and `setStatus` addresses a process by name. If the
@@ -72,22 +73,22 @@ export function createHeartbeat(deps: HeartbeatDeps): Heartbeat {
 
 			if (status !== 'watching' && status !== 'ready') continue
 
+			// Without a URL there is nothing to probe, and silence alone is normal for a
+			// watch build, so a URL-less process keeps its status however quiet it gets.
+			if (!url) continue
+
 			if (entry.lastOutputAt && now - entry.lastOutputAt > IDLE_THRESHOLD_MS) {
-				if (url) {
-					probe(url).then((alive) => {
-						// The probe is async; the process may have been stopped/restarted while it
-						// was in flight. Act only if it's still the running process we probed —
-						// neither refreshing its activity nor idling it once it's no longer live.
-						const live = entry.process.status === 'watching' || entry.process.status === 'ready'
+				probe(url).then((alive) => {
+					// The probe is async; the process may have been stopped/restarted while it
+					// was in flight. Act only if it's still the running process we probed —
+					// neither refreshing its activity nor idling it once it's no longer live.
+					const live = entry.process.status === 'watching' || entry.process.status === 'ready'
 
-						if (!live || !tracked(name, entry)) return
+					if (!live || !tracked(name, entry)) return
 
-						if (alive) entry.lastOutputAt = Date.now()
-						else deps.setStatus(name, 'idle')
-					})
-				} else {
-					deps.setStatus(name, 'idle')
-				}
+					if (alive) entry.lastOutputAt = Date.now()
+					else deps.setStatus(name, 'idle')
+				})
 			}
 		}
 	}

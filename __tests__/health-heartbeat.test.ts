@@ -89,17 +89,26 @@ describe('createHeartbeat', () => {
 		expect(setStatus).not.toHaveBeenCalled()
 	})
 
-	it('marks a quiet ready process with no URL as idle', async () => {
-		vi.useFakeTimers()
+	it.each(['ready', 'watching'] as const)(
+		'keeps a quiet %s process with no URL',
+		async (status) => {
+			vi.useFakeTimers()
 
-		vi.setSystemTime(1_000_000)
+			vi.setSystemTime(1_000_000)
 
-		const setStatus = run(new Map([['web', entry('ready', { lastOutputAt: 1 })]]))
+			const fetch = unreachable()
 
-		await vi.advanceTimersByTimeAsync(10_000)
+			vi.stubGlobal('fetch', fetch)
 
-		expect(setStatus).toHaveBeenCalledWith('web', 'idle')
-	})
+			const setStatus = run(new Map([['pkg', entry(status, { lastOutputAt: 1 })]]))
+
+			await vi.advanceTimersByTimeAsync(10_000)
+
+			expect(setStatus).not.toHaveBeenCalled()
+
+			expect(fetch).not.toHaveBeenCalled()
+		},
+	)
 
 	it('keeps a quiet but reachable ready process and refreshes its activity', async () => {
 		vi.useFakeTimers()

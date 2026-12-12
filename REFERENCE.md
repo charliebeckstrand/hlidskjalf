@@ -60,7 +60,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 
 ## Status model
 
-`Status` values are `pending` → `building` → `watching` or `ready`. The other states are `error` (a log line or an exhausted restart budget), `timeout` (no ready or watching state within `STARTUP_TIMEOUT_MS`), `idle` (heartbeat found the server quiet and unreachable), `paused`, `stopped`, and `conflict` (not started yet because something else holds its port; retried every `PORT_RETRY_MS`). An error set by a log line clears on a good status line, or on ordinary output arriving `ERROR_RECOVERY_MS` after the last error line.
+`Status` values are `pending` → `building` → `watching` or `ready`. The other states are `error` (a log line or an exhausted restart budget), `timeout` (no ready or watching state within `STARTUP_TIMEOUT_MS`), `idle` (heartbeat found the server quiet and its URL unreachable; a process without a URL never goes idle), `paused`, `stopped`, and `conflict` (not started yet because something else holds its port; retried every `PORT_RETRY_MS`). An error set by a log line clears on a good status line, or on ordinary output arriving `ERROR_RECOVERY_MS` after the last error line.
 
 ## Tooling
 
