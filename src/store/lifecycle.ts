@@ -4,7 +4,7 @@ import { createMeter } from '../metrics/index.js'
 import type { Workspace } from '../types.js'
 import { watchWorkspaces } from '../watcher.js'
 import { sortByDeps } from '../workspaces.js'
-import { escalateKill, isRunning, killTree } from './children.js'
+import { escalateKill, isRunning, killTree, killTreeSync } from './children.js'
 import { discoverFiltered, sortForDisplay } from './discovery.js'
 import { clearTimers, createEntry, note } from './entry.js'
 import { rediscover } from './reconcile.js'
@@ -165,7 +165,7 @@ function waitForPackages(ctx: StoreContext, names: string[]): Promise<void> {
 export function killAllSync(ctx: StoreContext): void {
 	ctx.stopping = true
 
-	for (const child of ctx.groups) killTree(child, 'SIGKILL')
+	for (const child of ctx.groups) killTreeSync(child)
 
 	for (const child of ctx.pendingRebuilds) {
 		try {

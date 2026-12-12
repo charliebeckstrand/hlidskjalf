@@ -1,7 +1,8 @@
 /**
  * Per-workspace CPU/memory sampling. {@link ./parse.ts} holds side-effect-free
  * parsers/maths, unit-testable without spawning processes or reading /proc;
- * {@link ./meter.ts} wraps them in the periodic + event-driven poll loop the store owns.
+ * {@link ./meter.ts} wraps them in the periodic + event-driven poll loop the store owns;
+ * {@link ./windows.ts} keeps the PowerShell session that reads the process table on Windows.
  */
 
 export { createMeter, type Meter, type MeterDeps } from './meter.js'

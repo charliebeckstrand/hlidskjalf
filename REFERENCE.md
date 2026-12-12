@@ -4,7 +4,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 
 ## Runtime flow
 
-`src/index.tsx` (the `hlidskjalf` bin) loads persisted config (`config/`), folds in argv (`cli.ts` → `Options`), sets the theme, enters the alternate screen, and renders `App`. `app.tsx` creates the store, bridges it into React through a frame scheduler (`ui/frame.ts`, at most one wake per 100 ms), owns selection and key handling, and renders `views/`. The store discovers workspaces (`workspaces.ts`), spawns `pnpm --filter <name> run dev` per workspace in its own process group, parses each output line into status, URL and logs, and publishes immutable dashboard rows plus a read-only view of each process's log ring. The dashboard subscribes to the rows; the log panel subscribes separately to the selected ring's revision. A frame in which neither changed, such as one woken only by output from an unselected process, renders nothing.
+`src/index.tsx` (the `hlidskjalf` bin) loads persisted config (`config/`), folds in argv (`cli.ts` → `Options`), sets the theme, enters the alternate screen, and renders `App`. `app.tsx` creates the store, bridges it into React through a frame scheduler (`ui/frame.ts`, at most one wake per 100 ms), owns selection and key handling, and renders `views/`. The store discovers workspaces (`workspaces.ts`), spawns `pnpm --filter <name> run dev` per workspace in its own process tree (a process group on POSIX, `taskkill /T` on Windows), parses each output line into status, URL and logs, and publishes immutable dashboard rows plus a read-only view of each process's log ring. The dashboard subscribes to the rows; the log panel subscribes separately to the selected ring's revision. A frame in which neither changed, such as one woken only by output from an unselected process, renders nothing.
 
 ## Entry points
 
@@ -24,6 +24,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `watcher.ts` | Debounced, three-layer non-recursive `fs.watch` tree that triggers re-discovery. |
 | `store/` | The process supervisor. See below. |
 | `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys. |
+| `platform/` | OS differences in launching and killing process trees: `cmd.exe` invocation of `.cmd` shims and `taskkill /T` on Windows, process groups and negative-pid signals on POSIX, suspend support. |
 | `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
@@ -48,7 +49,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `reconcile.ts` | Add, remove and update workspaces as the watcher rediscovers them. |
 | `status.ts` | `setStatus` and dependent notification when a package errors. |
 | `snapshot.ts` | Row snapshot rebuild with per-row reuse, `getLog`, `subscribe`, `markChanged` (a row changed) vs `markLogChanged` (only a log did). |
-| `children.ts` | Liveness check, process-group kill, `SIGTERM` → `SIGKILL` escalation. |
+| `children.ts` | Liveness check, process-tree kill (async and the synchronous exit backstop), `SIGTERM` → `SIGKILL` escalation. |
 | `entry.ts` | Entry creation, timer clearing, teardown bookkeeping, `withEntry`/`note` helpers. |
 | `lines.ts` | Byte-stream → line reassembly with a bounded buffer. |
 | `discovery.ts` | Filtered discovery and display sort for the context. |
