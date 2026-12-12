@@ -175,6 +175,13 @@ also stops the server it spawned. On Windows:
   memory is the working set.
 - Port conflicts are detected, but the process holding the port isn't named yet.
 
+## Upgrading to 0.5
+
+Most setups upgrade with no changes. The `yggdrasil` (`earth`) theme is gone and falls back
+to `bifrost` with a warning, `loadConfig` is no longer exported, and a workspace whose port is
+taken now waits in `conflict` instead of starting. See
+[Upgrading from 0.4](https://github.com/charliebeckstrand/hlidskjalf/blob/main/CHANGELOG.md#upgrading-from-04) for the full list.
+
 ## License
 
 MIT
