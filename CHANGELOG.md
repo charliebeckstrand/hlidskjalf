@@ -7,6 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0]
+
+0.5.0 catches port conflicts before a dev server crashes on them, runs on Windows, searches
+logs, takes your own theme colours, installs at about 0.5 MB instead of 25 MB, and uses
+noticeably less CPU and memory while logs stream.
+
+### Highlights
+
+- **Port-conflict detection** — a workspace whose port is taken waits in a `conflict` status,
+  shows who holds the port (on Linux and macOS), and starts by itself once the port frees.
+- **Windows support** — hlidskjalf now runs on Windows as well as Linux and macOS.
+- **Log search** — `/` highlights matches in the selected workspace's logs; `n` and `N` step
+  through them.
+- **Custom themes** — `theme` accepts your own hex colours, and `vanaheim` (`bloom`) joins
+  the presets.
+- **A much smaller install** — React and Ink are no longer installed alongside the bin that
+  already bundles them, so an install drops from about 40 packages (25 MB) to one (0.5 MB).
+- **Faster rendering** — with six busy dev servers, CPU drops by about 40% and memory by
+  about 30 MB.
+
+### Upgrading from 0.4
+
+Most setups need no changes. Check these if they apply to you:
+
+- **`loadConfig` is gone from the package's exports.** It was the bin's internal loader and
+  was never documented. A config file that imports only `defineConfig` (or the `Config`
+  and new `ThemeOptions` types) is unaffected.
+- **The `yggdrasil` theme and its `earth` alias are removed.** A config or `--theme` that
+  still names them warns and falls back to `bifrost`; switch to `vanaheim` (`bloom`), another
+  preset, or a custom theme.
+- **Theme colours shifted.** `niflheim` moved from cyan to a glacial blue, and workspace URLs
+  now take each theme's accent instead of a near-white tint. To keep the old look, set
+  `theme` to an object with the colours you want (see
+  [Custom theme](https://github.com/charliebeckstrand/hlidskjalf#custom-theme)).
+- **A workspace whose port is taken no longer starts.** It waits in `conflict` until the port
+  frees; press `f` to start it anyway, or set `ports: { web: false }` to skip the check for
+  that workspace (`web` here).
+- **Workspaces without a URL never go `idle`.** A package's watch build stays `watching`
+  through long silences. Workspaces with a URL still go `idle` when it stops answering.
+- **React and Ink are no longer installed with hlidskjalf.** If something in your repo
+  imported them without declaring them (only possible with hoisted `node_modules`), add
+  them to its own dependencies.
+
 ### Added
 
 - **Custom themes** — set `theme` in the config to your own hex colours for `accent`, `url`
@@ -23,6 +66,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself once the port is free. Press `f` to start it anyway. The port comes from the new
   `ports` config key, the `dev` script (`--port`, `-p`, `PORT=`), the workspace's `.env`
   files, or the port it used earlier in the session.
+- **Windows support** — hlidskjalf runs on Windows (Windows Terminal or another terminal with
+  VT support). Dev processes run through `cmd.exe` in their own process tree and are stopped
+  with `taskkill /T /F`, CPU and memory come from one long-lived PowerShell process, and
+  pause (`p`) is unavailable because Windows has no `SIGSTOP`. CI now runs the tests, the
+  build and the real-terminal suite on `windows-latest`. See
+  [Platforms](https://github.com/charliebeckstrand/hlidskjalf#platforms).
 
 ### Changed
 
