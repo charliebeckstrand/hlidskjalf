@@ -1,3 +1,4 @@
+import { supportsSuspend } from '../platform/index.js'
 import { isRunning, killTree } from './children.js'
 import { beginTeardown, clearTimers, note, withEntry } from './entry.js'
 import { markLogChanged } from './snapshot.js'
@@ -71,6 +72,15 @@ export function pauseProcess(ctx: StoreContext, name: string): void {
 	withEntry(ctx, name, (entry) => {
 		// No live child to freeze, or already paused.
 		if (!isRunning(entry.child) || entry.pausedFrom !== null) return
+
+		// Say why the key did nothing rather than leave the press unanswered.
+		if (!supportsSuspend()) {
+			note(entry, "pause isn't supported on Windows")
+
+			markLogChanged(ctx)
+
+			return
+		}
 
 		// A startup/error/restart timer firing while the child is suspended would flip the
 		// status out from under `paused`.

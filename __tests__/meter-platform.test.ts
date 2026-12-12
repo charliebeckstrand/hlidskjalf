@@ -52,6 +52,26 @@ vi.mock('node:child_process', () => ({
 	},
 }))
 
+// The Windows reader's PowerShell session, replaced by a table the test answers.
+const table = vi.hoisted(() => ({
+	rows: '' as string | Error,
+	reads: 0,
+	closed: 0,
+}))
+
+vi.mock('../src/metrics/windows.js', () => ({
+	createProcessTable: () => ({
+		read: () => {
+			table.reads += 1
+
+			return table.rows instanceof Error ? Promise.reject(table.rows) : Promise.resolve(table.rows)
+		},
+		close: () => {
+			table.closed += 1
+		},
+	}),
+}))
+
 const realPlatform = process.platform
 
 function setPlatform(value: string): void {
@@ -143,6 +163,68 @@ describe('createMeter (ps path)', () => {
 		await vi.advanceTimersByTimeAsync(3000)
 
 		expect(exec.psCalls).toBeGreaterThan(1)
+
+		meter.stop()
+	})
+})
+
+describe('createMeter (Windows process table)', () => {
+	beforeEach(() => {
+		setPlatform('win32')
+
+		table.rows = ''
+
+		table.reads = 0
+
+		table.closed = 0
+	})
+
+	it('sums a root and its descendants from the process table', async () => {
+		table.rows = ['100 1 0 2048', '101 100 0 1024', '200 1 0 4096'].join('\r\n')
+
+		const setMetrics = vi.fn((_name: string, _metrics: { cpu: number; mem: number }) => true)
+
+		const meter = createMeter({
+			roots: () => new Map([[100, 'web']]),
+			setMetrics,
+			onChange: () => {},
+		})
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(setMetrics).toHaveBeenCalledWith('web', { cpu: 0, mem: 3072 })
+
+		// 1 s of CPU over a 3 s poll is a third of a core.
+		table.rows = ['100 1 10000000 2048', '101 100 0 1024'].join('\r\n')
+
+		await vi.advanceTimersByTimeAsync(3000)
+
+		expect(setMetrics).toHaveBeenLastCalledWith('web', {
+			cpu: expect.closeTo(33.3, 0),
+			mem: 3072,
+		})
+
+		meter.stop()
+
+		expect(table.closed).toBe(1)
+	})
+
+	it('skips a sample the session fails, and keeps polling', async () => {
+		table.rows = new Error('session ended')
+
+		const setMetrics = vi.fn(() => true)
+
+		const meter = createMeter({
+			roots: () => new Map([[100, 'web']]),
+			setMetrics,
+			onChange: () => {},
+		})
+
+		await vi.advanceTimersByTimeAsync(3000)
+
+		expect(setMetrics).not.toHaveBeenCalled()
+
+		expect(table.reads).toBe(2)
 
 		meter.stop()
 	})

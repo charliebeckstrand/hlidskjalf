@@ -132,6 +132,56 @@ export function parsePsOutput(output: string): {
 	return { children, stats }
 }
 
+/** `Win32_Process` CPU times are in 100 ns units; a USER_HZ tick is 10 ms. */
+const WIN32_UNITS_PER_TICK = 100_000
+
+/**
+ * Parse the Windows process table's `pid ppid cpu100ns workingSetBytes` rows into the same
+ * parent→children and pid→stat maps as {@link parsePsOutput}, with CPU time converted to USER_HZ
+ * ticks so the shared CPU maths applies. Working set is the closest Windows analogue to RSS.
+ */
+export function parseWin32Processes(output: string): {
+	children: Map<number, number[]>
+	stats: Map<number, PsStat>
+} {
+	const children = new Map<number, number[]>()
+
+	const stats = new Map<number, PsStat>()
+
+	for (const line of output.split('\n')) {
+		const parts = line.trim().split(/\s+/)
+
+		if (parts.length < 4) continue
+
+		const pid = Number.parseInt(parts[0] ?? '', 10)
+
+		const ppid = Number.parseInt(parts[1] ?? '', 10)
+
+		if (Number.isNaN(pid) || Number.isNaN(ppid)) continue
+
+		// The System Idle Process is pid 0 and lists itself as its own parent; linking it would
+		// make it its own child.
+		if (pid === ppid) continue
+
+		stats.set(pid, {
+			cputimeTicks: parseIntOr(parts[2] ?? '') / WIN32_UNITS_PER_TICK,
+			rss: parseIntOr(parts[3] ?? ''),
+		})
+
+		let kids = children.get(ppid)
+
+		if (!kids) {
+			kids = []
+
+			children.set(ppid, kids)
+		}
+
+		kids.push(pid)
+	}
+
+	return { children, stats }
+}
+
 /**
  * Sum the positive per-PID CPU-tick deltas between two snapshots. A PID absent from
  * `prev` (one that appeared since the last sample) contributes nothing, so a tree
