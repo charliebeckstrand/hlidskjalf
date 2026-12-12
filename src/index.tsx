@@ -22,7 +22,13 @@ let exitCode = 0
 let failure: Error | undefined
 
 try {
-	const { waitUntilExit } = render(<App options={options} />, { exitOnCtrlC: false })
+	// Incremental rendering rewrites only the screen lines that changed instead of the whole
+	// frame. A tailing log changes most of its panel each frame, but the header, table and
+	// borders don't, which roughly halves the bytes the terminal has to parse.
+	const { waitUntilExit } = render(<App options={options} />, {
+		exitOnCtrlC: false,
+		incrementalRendering: true,
+	})
 
 	// `App` rejects this (via Ink's `exit(error)`) on a fatal startup failure or when no
 	// workspaces match, so the CLI surfaces a non-zero status instead of a silent success.
