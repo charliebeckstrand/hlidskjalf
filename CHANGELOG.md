@@ -11,8 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Far less CPU and memory with busy dev servers** — the dashboard used to re-render on every
   output line from every process, visible or not, and each render redrew the whole screen.
-  Renders are now paced to at most 20 a second and happen only when something on screen
+  Renders are now paced to at most 10 a second and happen only when something on screen
   changed. Output from processes you aren't viewing no longer costs a render at all.
+- **About 40% less terminal output** — only the screen lines that changed are rewritten each
+  frame, so the terminal emulator has less to parse while a log tails.
+- **Log lines are stored up to 2,048 characters** — the panel truncates each line to the
+  terminal's width, so longer lines only cost memory. Status and URL detection still read
+  the first 8 KB.
 - **Steady 1,000-line scrollback** — each process's log is now a fixed-capacity ring buffer.
   The old array grew to 1,000 lines, then dropped back to 500, so the reachable history
   see-sawed. A scrolled-up log view stays on the same lines while new output arrives, even

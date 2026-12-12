@@ -23,8 +23,16 @@ export const STARTUP_TIMEOUT_MS = 120_000
  */
 export const MAX_BUFFER_SIZE = 65_536
 
-/** Longest a single log line is kept; longer lines are truncated before storage and display. */
+/** Longest a single output line is parsed for status and URL; longer lines are cut first. */
 export const MAX_LINE_LENGTH = 8192
+
+/**
+ * Longest a line is kept in the scrollback. The log panel truncates every line to the
+ * terminal's width, so text past a few hundred columns is never seen, yet Ink's text caches
+ * key on the whole line and hold thousands of them. Cutting stored lines here bounds both the
+ * scrollback and those caches; 2048 leaves room for colour codes on a very wide terminal.
+ */
+export const MAX_LOG_LINE_LENGTH = 2048
 
 /** Grace period after SIGTERM before a lingering child is force-killed with SIGKILL. */
 export const KILL_GRACE_MS = 5000

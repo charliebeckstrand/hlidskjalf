@@ -533,7 +533,21 @@ describe('log handling', () => {
 
 		expect(held).toHaveLength(1)
 
-		expect(held[0]?.length).toBe(8192)
+		expect(held[0]?.length).toBe(2048)
+	})
+
+	it('parses a status past the stored length but keeps only the stored length', () => {
+		childFor('web')?.out(`${'x'.repeat(3000)} Local: http://localhost:4321\n`)
+
+		expect(get('web')?.url).toBe('http://localhost:4321')
+
+		expect(logs('web').at(-1)?.length).toBe(2048)
+	})
+
+	it('drops an escape sequence that the stored-length cut splits', () => {
+		childFor('web')?.out(`${'x'.repeat(2045)}\x1b[31mred\x1b[0m\n`)
+
+		expect(logs('web').at(-1)).toBe('x'.repeat(2045))
 	})
 
 	it('clears the buffer for a process and notifies', () => {
