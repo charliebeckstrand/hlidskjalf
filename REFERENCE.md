@@ -11,7 +11,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | File | Role |
 | --- | --- |
 | `src/index.tsx` | CLI bin (`dist/index.js`). React and Ink are bundled in so the bin is hermetic (`tsdown.config.ts`). |
-| `src/config/index.ts` | Public library entry (`dist/config.js`): `defineConfig`, `Config`, `loadConfig`. React-free. |
+| `src/config/public.ts` | Public library entry (`dist/config.js`): `defineConfig`, `Config`. React-free. |
 
 ## Modules
 

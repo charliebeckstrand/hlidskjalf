@@ -6,7 +6,7 @@ import {
 	parseProcStat,
 	parsePsOutput,
 	sumTickDeltas,
-} from '../src/metrics/index.js'
+} from '../src/metrics/parse.js'
 
 describe('collectDescendants', () => {
 	it('returns just the root when it has no children', () => {

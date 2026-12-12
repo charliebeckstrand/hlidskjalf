@@ -168,13 +168,6 @@ overrides:
 importers:
 
   .:
-    dependencies:
-      ink:
-        specifier: ^8.0.0
-        version: 8.0.0(@types/react@19.3.3)(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.5
@@ -188,12 +181,18 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.0
         version: 5.1.2(vitest@5.1.2)
+      ink:
+        specifier: ^8.0.0
+        version: 8.0.0(@types/react@19.3.3)(react@19.3.1)
       ink-testing-library:
         specifier: ^4.0.0
         version: 4.0.0(@types/react@19.3.3)
       lefthook:
         specifier: ^2.2.2
         version: 2.3.2
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
       tinybench:
         specifier: ^6.2.3
         version: 6.2.5

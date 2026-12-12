@@ -2,7 +2,7 @@ import type { ChildProcess } from 'node:child_process'
 import type { Heartbeat } from '../health/index.js'
 import type { LogView } from '../logs/index.js'
 import type { Meter } from '../metrics/index.js'
-import type { ProcessRow, SortOrder, Status, Workspace, WorkspaceProcess } from '../types.js'
+import type { ProcessRow, SortOrder, Status, WorkspaceProcess } from '../types.js'
 import type { Watcher } from '../watcher.js'
 
 export interface WorkspaceEntry {
@@ -56,10 +56,6 @@ export interface Store {
 	/** Force-kill a process immediately (SIGKILL), skipping the SIGTERM grace period; no restart. */
 	killProcess(name: string): void
 	clearLogs(name: string): void
-	/** Register and spawn a workspace discovered after startup (watch mode). */
-	addWorkspace(workspace: Workspace): void
-	/** Stop and forget a workspace that no longer exists in discovery (watch mode). */
-	removeWorkspace(name: string): void
 }
 
 /**

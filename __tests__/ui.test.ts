@@ -3,20 +3,19 @@ import type { Status } from '../src/types.js'
 import {
 	colors,
 	cpuColor,
-	createSpinnerClock,
 	enterAltScreen,
 	formatCpu,
 	formatMem,
 	hyperlink,
 	memColor,
 	parseTheme,
-	SPINNER_FRAMES,
 	setTheme,
 	statusDisplay,
 	THEME_ALIASES,
 	themes,
 	truncateEnd,
 } from '../src/ui/index.js'
+import { createSpinnerClock, SPINNER_FRAMES } from '../src/ui/spinner.js'
 
 const ESC = String.fromCharCode(27)
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { probe } from '../src/health/index.js'
+import { probe } from '../src/health/probe.js'
 
 afterEach(() => {
 	vi.restoreAllMocks()

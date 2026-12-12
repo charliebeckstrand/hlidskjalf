@@ -56,19 +56,14 @@ export function rediscover(ctx: StoreContext): void {
 }
 
 /**
- * Register and start a workspace discovered after startup (watch mode). No-op if already
- * tracked or shutting down. Spawned without dependency gating: the packages it may depend
- * on are up by now.
+ * Register and start a workspace that `rediscover` found untracked. Spawned without
+ * dependency gating: the packages it may depend on are up by now.
  */
-export function addWorkspace(ctx: StoreContext, workspace: Workspace): void {
-	if (ctx.stopping) return
-
-	if (ctx.entries.has(workspace.name)) return
-
+function addWorkspace(ctx: StoreContext, workspace: Workspace): void {
 	ctx.entries.set(workspace.name, createEntry(workspace))
 
 	// Append for immediate display; `rediscover` re-sorts afterward.
-	if (!ctx.order.includes(workspace.name)) ctx.order.push(workspace.name)
+	ctx.order.push(workspace.name)
 
 	spawnWorkspace(ctx, workspace)
 }
@@ -78,7 +73,7 @@ export function addWorkspace(ctx: StoreContext, workspace: Workspace): void {
  * the child's process group so its server frees its port, then drops all state so it
  * leaves the dashboard.
  */
-export function removeWorkspace(ctx: StoreContext, name: string): void {
+function removeWorkspace(ctx: StoreContext, name: string): void {
 	withEntry(ctx, name, (entry) => {
 		clearTimers(entry)
 
