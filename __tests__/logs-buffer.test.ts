@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { reconcileScroll, visibleLogRange } from '../src/logs/index.js'
+import { reconcileScroll, revealLine, visibleLogRange } from '../src/logs/index.js'
 
 describe('visibleLogRange', () => {
 	it('shows the whole buffer when it fits', () => {
@@ -57,5 +57,27 @@ describe('reconcileScroll', () => {
 
 	it('is a no-op when nothing changed', () => {
 		expect(reconcileScroll(15, 60, 60, 60, 10)).toBe(15)
+	})
+})
+
+describe('revealLine', () => {
+	// Arguments: index, size, height, scroll.
+	it('leaves the viewport alone when the line is already in view', () => {
+		expect(revealLine(95, 100, 10, 0)).toBe(0)
+
+		expect(revealLine(70, 100, 10, 25)).toBe(25)
+	})
+
+	it('puts an off-screen line mid-panel', () => {
+		// Index 50 with 4 lines below it: the window ends at 55, so the offset is 45.
+		expect(revealLine(50, 100, 10, 0)).toBe(45)
+
+		expect(visibleLogRange(100, 10, 45)).toEqual({ start: 45, end: 55, maxScroll: 90 })
+	})
+
+	it('clamps near either end of the buffer', () => {
+		expect(revealLine(1, 100, 10, 0)).toBe(90)
+
+		expect(revealLine(98, 100, 10, 90)).toBe(0)
 	})
 })

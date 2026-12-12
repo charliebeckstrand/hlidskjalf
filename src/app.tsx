@@ -1,6 +1,7 @@
 import { useApp, useInput } from 'ink'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { FramesContext, useRawModeSupported } from './hooks/index.js'
+import { appendQuery, type SearchState } from './logs/index.js'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
 import { createFrameScheduler } from './ui/index.js'
@@ -51,6 +52,8 @@ export function App({ options }: Props) {
 	const [phase, setPhase] = useState<Phase>('loading')
 
 	const [showHelp, setShowHelp] = useState(false)
+
+	const [search, setSearch] = useState<SearchState>({ query: '', editing: false })
 
 	const [cursorState, setCursor] = useState(0)
 
@@ -144,20 +147,48 @@ export function App({ options }: Props) {
 		(input, key) => {
 			// Ink passes a run of printable characters read in one chunk to `useInput` whole, as
 			// it would a paste, so keys typed faster than the event loop reads stdin (key repeat,
-			// a busy frame, a laggy SSH link) arrive as `"jj"` and match no binding. The dashboard
-			// has no text entry, so treat such a run as its keys in order. Ink already splits
-			// escape sequences and Ctrl+C into their own events, so a run never carries them.
+			// a busy frame, a laggy SSH link) arrive as `"jj"` and match no binding. Treat such a
+			// run as its keys in order; the search prompt then appends them one by one, so a paste
+			// into it lands whole. Ink already splits escape sequences and Ctrl+C into their own
+			// events, so a run never carries them.
 			const keys = input.length > 1 && !key.ctrl && !key.meta ? Array.from(input) : [input]
 
-			// Later keys in a run must see the cursor and help state earlier ones left, before React
-			// re-renders, so track both locally. Statuses stay as this render drew them: in a run
-			// like `"ss"`, both keys act on the status the user saw.
+			// Later keys in a run must see the cursor, help and search state earlier ones left,
+			// before React re-renders, so track them locally. Statuses stay as this render drew
+			// them: in a run like `"ss"`, both keys act on the status the user saw.
 			let index = cursor
 
 			let help = showHelp
 
+			let { query, editing } = search
+
+			const updateSearch = (next: SearchState) => {
+				;({ query, editing } = next)
+
+				setSearch(next)
+			}
+
 			for (const char of keys) {
-				if (char === 'q' || (key.ctrl && char === 'c')) {
+				if (key.ctrl && char === 'c') {
+					stop()
+
+					return
+				}
+
+				// The open search prompt captures every key, so `q`, `?` and the action keys type
+				// into the query instead of acting.
+				if (editing) {
+					if (key.escape) updateSearch({ query: '', editing: false })
+					else if (key.return) updateSearch({ query, editing: false })
+					else if (key.backspace || key.delete) updateSearch({ query: query.slice(0, -1), editing })
+					else if (key.ctrl && char === 'u') updateSearch({ query: '', editing })
+					else if (!key.ctrl && !key.meta)
+						updateSearch({ query: appendQuery(query, char), editing })
+
+					continue
+				}
+
+				if (char === 'q') {
 					stop()
 
 					return
@@ -178,6 +209,18 @@ export function App({ options }: Props) {
 
 						setShowHelp(false)
 					}
+
+					continue
+				}
+
+				if (char === '/') {
+					updateSearch({ query: '', editing: true })
+
+					continue
+				}
+
+				if (key.escape && query !== '') {
+					updateSearch({ query: '', editing: false })
 
 					continue
 				}
@@ -239,6 +282,7 @@ export function App({ options }: Props) {
 					selectedIndex={cursor}
 					title={options.title}
 					showMetrics={options.showMetrics}
+					search={search}
 				/>
 			)}
 		</FramesContext>

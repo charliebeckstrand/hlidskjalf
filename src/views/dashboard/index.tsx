@@ -10,7 +10,7 @@ import {
 	rowDetail,
 	urlContentWidth,
 } from '../../layout.js'
-import type { LogView } from '../../logs/index.js'
+import type { LogView, SearchState } from '../../logs/index.js'
 import type { ProcessRow } from '../../types.js'
 import { colors, HINTS } from '../../ui/index.js'
 import { Header } from '../chrome/index.js'
@@ -25,9 +25,17 @@ interface Props {
 	title: string
 	showMetrics?: boolean
 	getLog: (name: string) => LogView | undefined
+	search: SearchState
 }
 
-export function Dashboard({ processes, selectedIndex, title, showMetrics = false, getLog }: Props) {
+export function Dashboard({
+	processes,
+	selectedIndex,
+	title,
+	showMetrics = false,
+	getLog,
+	search,
+}: Props) {
 	const { columns, rows } = useTerminalSize()
 
 	const activity = overallActivity(processes)
@@ -112,7 +120,12 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 
 			{/* Log panel — hidden on a terminal too short to give it a usable height. */}
 			{selected && logHeight >= MIN_LOG_PANEL_HEIGHT && (
-				<LogPanel name={selected.workspace.name} height={logHeight} getLog={getLog} />
+				<LogPanel
+					name={selected.workspace.name}
+					height={logHeight}
+					getLog={getLog}
+					search={search}
+				/>
 			)}
 		</Box>
 	)

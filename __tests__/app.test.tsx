@@ -433,3 +433,141 @@ describe('spinner', () => {
 		await vi.waitFor(() => expect(glyph()).toBeUndefined())
 	})
 })
+
+describe('log search', () => {
+	const BACKSPACE = '\u007F'
+
+	async function withLog(...lines: string[]) {
+		const alpha = proc('alpha')
+
+		for (const line of lines) alpha.logs.push(line)
+
+		mock.store.getLog.mockImplementation(((name: string) =>
+			name === 'alpha' ? alpha.logs : undefined) as never)
+
+		return setup([alpha, proc('beta')])
+	}
+
+	afterEach(() => {
+		mock.store.getLog.mockImplementation(() => undefined)
+	})
+
+	it('types action keys into the open prompt instead of acting on them', async () => {
+		const { press, lastFrame } = await withLog('boot', 'query ok')
+
+		await press('/')
+
+		await press('q')
+
+		await press('x?')
+
+		expect(lastFrame()).toContain('/qx?▏')
+
+		expect(mock.store.shutdown).not.toHaveBeenCalled()
+
+		expect(mock.store.killProcess).not.toHaveBeenCalled()
+
+		expect(lastFrame()).not.toContain('Keybindings')
+	})
+
+	it('edits with backspace and keeps the search on Enter', async () => {
+		const { press, lastFrame } = await withLog('boot', 'error one', 'ok', 'error two')
+
+		await press('/')
+
+		await press('errx')
+
+		await press(BACKSPACE)
+
+		expect(lastFrame()).toContain('/err▏')
+
+		await press('\r')
+
+		expect(lastFrame()).toContain('/err 2/2')
+
+		await press('N')
+
+		expect(lastFrame()).toContain('/err 1/2')
+
+		await press('n')
+
+		expect(lastFrame()).toContain('/err 2/2')
+
+		// The prompt is closed, so action keys act again.
+		await press('x')
+
+		expect(mock.store.killProcess).toHaveBeenCalledWith('alpha')
+	})
+
+	it('reports no matches', async () => {
+		const { press, lastFrame } = await withLog('boot')
+
+		await press('/')
+
+		await press('zzz')
+
+		await press('\r')
+
+		expect(lastFrame()).toContain('/zzz no matches')
+	})
+
+	it('clears with Esc, from the prompt or after Enter', async () => {
+		const { press, lastFrame } = await withLog('error one')
+
+		await press('/')
+
+		await press('err')
+
+		await press(ESC)
+
+		// Ink flushes a lone ESC as the Esc key after a short hold (see the help overlay test).
+		await vi.waitFor(() => {
+			expect(lastFrame()).not.toContain('/err')
+		})
+
+		await press('/')
+
+		await press('err')
+
+		await press('\r')
+
+		expect(lastFrame()).toContain('/err 1/1')
+
+		await press(ESC)
+
+		// Ink flushes a lone ESC as the Esc key after a short hold (see the help overlay test).
+		await vi.waitFor(() => {
+			expect(lastFrame()).not.toContain('/err')
+		})
+	})
+
+	it('still quits on ctrl-c while the prompt is open', async () => {
+		const { press } = await withLog('boot')
+
+		await press('/')
+
+		await press(CTRL_C)
+
+		expect(mock.store.shutdown).toHaveBeenCalled()
+	})
+
+	it('types a run that opens the prompt into it, and steps once per n in a run', async () => {
+		const { press, lastFrame } = await withLog('err 0', 'err 1', 'err 2')
+
+		await press('/errq')
+
+		expect(lastFrame()).toContain('/errq▏')
+
+		expect(mock.store.shutdown).not.toHaveBeenCalled()
+
+		await press(BACKSPACE)
+
+		await press('\r')
+
+		expect(lastFrame()).toContain('/err 3/3')
+
+		await press('NN')
+
+		expect(lastFrame()).toContain('/err 1/3')
+	})
+})

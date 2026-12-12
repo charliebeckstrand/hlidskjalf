@@ -107,4 +107,53 @@ describe('log panel', () => {
 
 		await session.waitFor(showing(60 - page + 1, 60))
 	})
+
+	it('searches with /, jumps between matches with n/N and clears with Esc', async () => {
+		const { session } = await start(APPS, { rows: 30 })
+
+		await session.waitFor('alpha line 060')
+
+		const label = (s: string[]) => s[panel(s).top + 1] ?? ''
+
+		const showing = (line: string) => (s: string[]) => panel(s).lines.includes(line)
+
+		session.press('/')
+
+		await session.waitFor((s) => label(s).includes('/▏'))
+
+		// One chunk: the prompt appends whatever arrives together, and none of these keys act.
+		session.press('line 01')
+
+		await session.waitFor((s) => label(s).includes('/line 01▏'))
+
+		// Enter keeps the search and lands on the newest match, scrolled into view.
+		session.press('\r')
+
+		let screen = await session.waitFor((s) => label(s).includes('/line 01 10/10'))
+
+		expect(panel(screen).lines).toContain('alpha line 019')
+
+		session.press('N')
+
+		await session.waitFor((s) => label(s).includes('9/10') && showing('alpha line 018')(s))
+
+		session.press('n')
+
+		await session.waitFor((s) => label(s).includes('10/10'))
+
+		// Past the newest match, n wraps to the oldest.
+		session.press('n')
+
+		screen = await session.waitFor((s) => label(s).includes('1/10'))
+
+		expect(panel(screen).lines).toContain('alpha line 010')
+
+		session.press('escape')
+
+		await session.waitFor((s) => !label(s).includes('/line 01') && label(s).includes('Logs'))
+
+		session.press('end')
+
+		await session.waitFor(showing('alpha line 060'))
+	})
 })
