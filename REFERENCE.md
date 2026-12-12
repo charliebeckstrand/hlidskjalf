@@ -68,5 +68,6 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `pnpm test` / `test:coverage` | Vitest 5 (`vmThreads`, shuffled); coverage thresholds are enforced only by `test:coverage`. |
 | `pnpm build` / `dev` | tsdown build / watch build into `dist/`. |
 | `pnpm bench [suite…]` | `tinybench` suites from `__benchmarks__/`. |
+| `pnpm soak [scenario…]` | End-to-end soak of the built bin against fake noisy workspaces in a pty: RSS, heap, CPU, event-loop delay, terminal bytes (`__benchmarks__/soak/`). Run `pnpm build` first. |
 
 Toolchain: pnpm 12 (`packageManager`), Node ≥ 22.18 (`engines`), Node 24 for development (`.nvmrc`). CI (`.github/workflows/ci.yml`) runs lint, typecheck, test and build on Node 22 and 24 for PRs into `main`. `release.yml` publishes to npm with provenance when `package.json`'s version on `main` isn't on npm yet, then tags and creates a GitHub release from the matching `CHANGELOG.md` section.

@@ -47,7 +47,8 @@
 		"typecheck": "tsc --noEmit",
 		"test": "vitest run",
 		"test:coverage": "vitest run --coverage",
-		"bench": "tsx __benchmarks__/index.ts"
+		"bench": "tsx __benchmarks__/index.ts",
+		"soak": "tsx __benchmarks__/soak/index.ts"
 	},
 	"dependencies": {
 		"ink": "^8.0.0",
