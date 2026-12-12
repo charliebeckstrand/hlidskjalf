@@ -13,4 +13,4 @@ export {
 } from './buffer.js'
 export { type LogRow, logRowKeys } from './keys.js'
 export { parseLine, sanitizeForDisplay, stripAnsi } from './parse.js'
-export { createLogRing, type LogRing } from './ring.js'
+export { createLogRing, type LogRing, type LogView } from './ring.js'

@@ -47,11 +47,9 @@ function MetricsCells({ cpu, mem }: { cpu?: number; mem?: number }) {
 }
 
 /**
- * One table row. Memoized on primitive props rather than the WorkspaceProcess object: the
- * store mutates each process in place, so the object reference is stable across renders and
- * a reference (or field) comparison would never see a status/url/metric change. Passing the
- * displayed fields as primitives lets memo skip the rows a store update didn't touch — the
- * common case, since a log line for one process leaves every row's visible state unchanged.
+ * One table row. Memoized on primitive props: the dashboard re-renders when any row, the
+ * selection or the terminal size changes, and this lets every row whose displayed fields
+ * are the same skip its render.
  */
 export const Process = memo(function Process({
 	name,

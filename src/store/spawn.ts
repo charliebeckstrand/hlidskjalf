@@ -15,7 +15,7 @@ import {
 import { note } from './entry.js'
 import { safeEnv } from './env.js'
 import { createLineBuffer } from './lines.js'
-import { markChanged } from './snapshot.js'
+import { markChanged, markLogChanged } from './snapshot.js'
 import { setStatus } from './status.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
 import { clearTimer, createUnrefTimer } from './utilities.js'
@@ -175,12 +175,14 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 	// Output draining from a paused child's pipe must not flip its status out of
 	// `paused`. Keep logging, leave the status alone.
 	if (entry.pausedFrom !== null) {
-		markChanged(ctx)
+		markLogChanged(ctx)
 
 		return
 	}
 
 	const prevStatus = proc.status
+
+	const prevUrl = proc.url
 
 	if (proc.status === 'idle') proc.status = entry.lastGoodStatus ?? 'ready'
 
@@ -214,10 +216,16 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 
 	if (url) proc.url = url
 
-	// A parsed status shift brackets a burst of CPU; refresh metrics now, not next poll.
-	if (proc.status !== prevStatus) ctx.meter?.request()
+	// Most lines change nothing but the log. Only a status or URL change touches a dashboard
+	// row, so only that rebuilds the rows.
+	if (proc.status !== prevStatus || proc.url !== prevUrl) {
+		// A parsed status shift brackets a burst of CPU; refresh metrics now, not next poll.
+		if (proc.status !== prevStatus) ctx.meter?.request()
 
-	markChanged(ctx)
+		markChanged(ctx)
+	} else {
+		markLogChanged(ctx)
+	}
 }
 
 /**

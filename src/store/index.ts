@@ -1,10 +1,10 @@
 /**
  * The process supervisor: spawns one child per workspace, tracks each one's status and
- * logs, and publishes an immutable snapshot React subscribes to. {@link ./lifecycle.ts}
+ * logs, and publishes immutable dashboard rows plus a read-only view of each scrollback. {@link ./lifecycle.ts}
  * owns startup and teardown; {@link ./control.ts} the per-process actions (stop, restart,
  * pause, resume, kill, clear logs); {@link ./reconcile.ts} adds and removes workspaces as
- * the watcher rediscovers them; {@link ./snapshot.ts} rebuilds and notifies on the
- * snapshot. `createStore` threads a single mutable {@link ./types.ts | StoreContext}
+ * the watcher rediscovers them; {@link ./snapshot.ts} rebuilds the rows and notifies,
+ * telling row changes apart from log-only ones. `createStore` threads a single mutable {@link ./types.ts | StoreContext}
  * through the thin method surface those modules act on.
  */
 
@@ -19,7 +19,7 @@ import {
 } from './control.js'
 import { killAllSync, shutdown, start } from './lifecycle.js'
 import { addWorkspace, removeWorkspace } from './reconcile.js'
-import { getSnapshot, subscribe } from './snapshot.js'
+import { getLog, getSnapshot, subscribe } from './snapshot.js'
 import type { Store, StoreContext } from './types.js'
 
 export type { Store } from './types.js'
@@ -50,6 +50,7 @@ export function createStore(opts: Options): Store {
 
 	return {
 		getSnapshot: () => getSnapshot(ctx),
+		getLog: (name) => getLog(ctx, name),
 		subscribe: (listener) => subscribe(ctx, listener),
 		start: () => start(ctx),
 		shutdown: () => shutdown(ctx),

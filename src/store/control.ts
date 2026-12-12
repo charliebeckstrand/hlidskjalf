@@ -1,6 +1,6 @@
 import { isRunning, killTree } from './children.js'
 import { beginTeardown, clearTimers, note, withEntry } from './entry.js'
-import { markChanged } from './snapshot.js'
+import { markChanged, markLogChanged } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import { setStatus } from './status.js'
 import type { StoreContext } from './types.js'
@@ -141,6 +141,6 @@ export function clearLogs(ctx: StoreContext, name: string): void {
 	withEntry(ctx, name, (entry) => {
 		entry.process.logs.clear()
 
-		markChanged(ctx)
+		markLogChanged(ctx)
 	})
 }

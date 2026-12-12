@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_LOGS } from '../src/logs/index.js'
 import { createStore, type Store } from '../src/store/index.js'
-import type { Options, Workspace, WorkspaceProcess } from '../src/types.js'
+import type { Options, ProcessRow, Workspace } from '../src/types.js'
 
 // Controllable stand-in for a spawned child: drives stdout/stderr and exit/signal events
 // deterministically.
@@ -158,10 +158,10 @@ let store: Store
 
 /** A process's held log lines, oldest first. */
 function logs(name: string): string[] {
-	return get(name)?.logs.toArray() ?? []
+	return store.getLog(name)?.toArray() ?? []
 }
 
-function get(name: string): WorkspaceProcess | undefined {
+function get(name: string): ProcessRow | undefined {
 	return store.getSnapshot().find((p) => p.workspace.name === name)
 }
 
@@ -250,22 +250,51 @@ describe('createStore', () => {
 })
 
 describe('external-store contract', () => {
-	it('returns a stable snapshot reference between changes and a fresh one after a change', async () => {
+	it('keeps the snapshot across log-only output and replaces it when a row changes', async () => {
 		store = makeStore()
 
 		await store.start()
 
 		const a = store.getSnapshot()
 
-		const b = store.getSnapshot()
+		expect(store.getSnapshot()).toBe(a)
 
-		expect(a).toBe(b)
+		// Ordinary output changes only the log: same array, and the ring's revision moves.
+		const revision = store.getLog('web')?.revision ?? -1
 
 		childFor('web')?.out('a line\n')
 
-		const c = store.getSnapshot()
+		expect(store.getSnapshot()).toBe(a)
 
-		expect(c).not.toBe(a)
+		expect(store.getLog('web')?.revision).toBe(revision + 1)
+
+		// A ready line changes web's status and URL: a new array and a new row for web.
+		childFor('web')?.out('Local: http://localhost:3000\n')
+
+		const b = store.getSnapshot()
+
+		expect(b).not.toBe(a)
+
+		expect(get('web')?.status).toBe('ready')
+
+		expect(b.find((p) => p.workspace.name === 'web')).not.toBe(
+			a.find((p) => p.workspace.name === 'web'),
+		)
+
+		// Rows whose shown fields didn't change keep their identity, so the view can skip them.
+		for (const row of b) {
+			if (row.workspace.name !== 'web') {
+				expect(row).toBe(a.find((p) => p.workspace.name === row.workspace.name))
+			}
+		}
+	})
+
+	it('returns undefined for the log of an untracked process', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		expect(store.getLog('nope')).toBeUndefined()
 	})
 
 	it('coalesces a burst into one lazily-rebuilt snapshot reflecting the latest output', async () => {

@@ -14,6 +14,7 @@ const mock = vi.hoisted(() => {
 	const store = {
 		getSnapshot: vi.fn<() => WorkspaceProcess[]>(() => []),
 		subscribe: vi.fn(() => () => {}),
+		getLog: vi.fn(() => undefined),
 		start: vi.fn(async () => true),
 		shutdown: vi.fn(async () => {}),
 		killAllSync: vi.fn(),

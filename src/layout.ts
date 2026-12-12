@@ -3,7 +3,7 @@
  * benchmarked without rendering Ink. Recomputed whenever the process list changes.
  */
 
-import type { WorkspaceProcess } from './types.js'
+import type { ProcessRow } from './types.js'
 
 /**
  * Smallest the name column may shrink to when the URL column takes priority, so a
@@ -16,7 +16,7 @@ const MIN_NAME_WIDTH = 14
  * loop rather than `Math.max(min, ...names)` so it neither allocates an intermediate
  * array per render nor risks a RangeError from spreading a huge list.
  */
-export function nameColumnWidth(processes: WorkspaceProcess[], min = MIN_NAME_WIDTH): number {
+export function nameColumnWidth(processes: readonly ProcessRow[], min = MIN_NAME_WIDTH): number {
 	let width = min
 
 	for (const proc of processes) {
@@ -32,7 +32,7 @@ export function nameColumnWidth(processes: WorkspaceProcess[], min = MIN_NAME_WI
  * Width the URL column wants to show every URL in full: the longest URL's length, or
  * 0 when no process has one. URLs are ASCII, so character count maps 1:1 to columns.
  */
-export function urlContentWidth(processes: WorkspaceProcess[]): number {
+export function urlContentWidth(processes: readonly ProcessRow[]): number {
 	let width = 0
 
 	for (const proc of processes) {
@@ -140,7 +140,7 @@ export type Activity = 'up' | 'partial' | 'paused' | 'down'
  *   rest stopped) — a green half state, not a warning.
  * - `down` — nothing is active or paused (an empty list, or all stopped/error/pending).
  */
-export function overallActivity(processes: WorkspaceProcess[]): Activity {
+export function overallActivity(processes: readonly ProcessRow[]): Activity {
 	let active = 0
 
 	let paused = 0

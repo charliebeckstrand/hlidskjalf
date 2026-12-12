@@ -4,7 +4,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 
 ## Runtime flow
 
-`src/index.tsx` (the `hlidskjalf` bin) loads persisted config (`config/`), folds in argv (`cli.ts` → `Options`), sets the theme, enters the alternate screen, and renders `App`. `app.tsx` creates the store, bridges it into React with `useSyncExternalStore` (coalesced to one update per event-loop turn), owns selection and key handling, and renders `views/`. The store discovers workspaces (`workspaces.ts`), spawns `pnpm --filter <name> run dev` per workspace in its own process group, parses each output line into status, URL and logs, and publishes an immutable snapshot.
+`src/index.tsx` (the `hlidskjalf` bin) loads persisted config (`config/`), folds in argv (`cli.ts` → `Options`), sets the theme, enters the alternate screen, and renders `App`. `app.tsx` creates the store, bridges it into React through a frame scheduler (`ui/frame.ts`, at most one wake per 50 ms), owns selection and key handling, and renders `views/`. The store discovers workspaces (`workspaces.ts`), spawns `pnpm --filter <name> run dev` per workspace in its own process group, parses each output line into status, URL and logs, and publishes immutable dashboard rows plus a read-only view of each process's log ring. The dashboard subscribes to the rows; the log panel subscribes separately to the selected ring's revision. A frame in which neither changed, such as one woken only by output from an unselected process, renders nothing.
 
 ## Entry points
 
@@ -28,11 +28,11 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
-| `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, unref'd interval helper. No Ink/React. |
+| `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, the frame scheduler that paces renders, unref'd interval helper. No Ink/React. |
 | `hooks/` | Ink-bound React hooks: log scroll, terminal size, spinner frame. |
 | `views/primitives/` | `Cell`, `Panel`, `Spinner`, `StatusGlyph`. |
 | `views/chrome/` | `Header`, `Help`, `Loading`. |
-| `views/dashboard/` | Process table (`process.tsx`), log panel (`log.tsx`), and the composed `Dashboard`. |
+| `views/dashboard/` | Process table (`process.tsx`), log panel (`log-panel.tsx` subscribes to the selected ring, `log.tsx` draws it), and the composed `Dashboard`. |
 
 ## Store
 
@@ -46,7 +46,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `control.ts` | User actions: stop, restart, pause/resume (`SIGSTOP`/`SIGCONT`), kill, clear logs. |
 | `reconcile.ts` | Add, remove and update workspaces as the watcher rediscovers them. |
 | `status.ts` | `setStatus` and dependent notification when a package errors. |
-| `snapshot.ts` | Dirty-flag snapshot rebuild, `subscribe`, `markChanged`. |
+| `snapshot.ts` | Row snapshot rebuild with per-row reuse, `getLog`, `subscribe`, `markChanged` (a row changed) vs `markLogChanged` (only a log did). |
 | `children.ts` | Liveness check, process-group kill, `SIGTERM` → `SIGKILL` escalation. |
 | `entry.ts` | Entry creation, timer clearing, teardown bookkeeping, `withEntry`/`note` helpers. |
 | `lines.ts` | Byte-stream → line reassembly with a bounded buffer. |

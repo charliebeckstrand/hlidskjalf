@@ -32,6 +32,9 @@ export interface LogRing {
 	toArray(): string[]
 }
 
+/** A read-only view of a ring, for code that displays a log but must not write to it. */
+export type LogView = Pick<LogRing, 'size' | 'total' | 'revision' | 'slice' | 'toArray'>
+
 export function createLogRing(capacity: number): LogRing {
 	if (!Number.isInteger(capacity) || capacity < 1) {
 		throw new RangeError(`log capacity must be a positive integer, got ${capacity}`)
