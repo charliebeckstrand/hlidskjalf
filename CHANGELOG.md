@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and the status colours (`success`, `warning`, `error`, `pending`). Any colour left out keeps
   its default.
 - **`vanaheim` theme** (alias `bloom`) — blossom pinks.
+- **Log search** — press `/` and type to highlight matches in the selected workspace's logs.
+  Enter keeps the search and jumps to the newest match; `n` and `N` move to the next and
+  previous match, and Esc clears it. Matching ignores case unless the query has a capital
+  letter. A search stays cheap under heavy output, because each new line is checked once.
 - **Port conflicts are caught before an app starts** — if something already listens on a
   workspace's port, the workspace waits in a new `conflict` status instead of crashing into
   the restart loop. The dashboard shows who holds the port, and the workspace starts by
@@ -40,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`loadConfig` is no longer exported from the package** — it was the bin's internal config
   loader and was never documented. The package now exports only `defineConfig` and the
   `Config` type.
+
+### Fixed
+
+- **Keys typed quickly are no longer lost** — keys that arrived together, from a held key, a
+  fast double tap or a laggy SSH link, were read as one input that matched no shortcut, so
+  all of them were ignored. Each key now takes effect in order.
 
 ## [0.4.7]
 

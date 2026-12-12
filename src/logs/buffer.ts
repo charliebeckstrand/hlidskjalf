@@ -56,3 +56,19 @@ export function visibleLogRange(total: number, height: number, scroll: number): 
 
 	return { start, end, maxScroll }
 }
+
+/**
+ * The scroll offset that brings the line at `index` (counted from the oldest held line) into a
+ * viewport of `height`. A line already in view leaves `scroll` as it is, so a visible match
+ * doesn't knock a following viewport out of follow mode; otherwise the line lands mid-panel,
+ * with context on both sides, clamped to the buffer.
+ */
+export function revealLine(index: number, size: number, height: number, scroll: number): number {
+	const { start, end, maxScroll } = visibleLogRange(size, height, scroll)
+
+	if (index >= start && index < end) return clamp(scroll, 0, maxScroll)
+
+	const below = Math.floor((height - 1) / 2)
+
+	return clamp(size - (index + 1 + below), 0, maxScroll)
+}

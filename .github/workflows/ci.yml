@@ -53,7 +53,7 @@ jobs:
       - run: pnpm test:e2e
 
   # The process layer branches on Windows (cmd.exe shims, taskkill trees), so run the suite
-  # there too. One Node version is enough: the Node 22/24 difference is covered on Linux.
+  # there too, end to end in ConPTY included. One Node version is enough: the Node 22/24 difference is covered on Linux.
   # Lint is skipped: Biome's verdict doesn't depend on the OS, and a CRLF checkout would
   # fail its formatter.
   windows:
@@ -76,6 +76,8 @@ jobs:
       - run: pnpm test
 
       - run: pnpm build
+
+      - run: pnpm test:e2e
 
   # Single stable check for the main ruleset to require, so matrix changes
   # don't rename the required status. always() makes it report on failure or

@@ -1,6 +1,7 @@
 import { useApp, useInput } from 'ink'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { FramesContext, useRawModeSupported } from './hooks/index.js'
+import { appendQuery, type SearchState } from './logs/index.js'
 import { createStore } from './store/index.js'
 import type { Options } from './types.js'
 import { createFrameScheduler } from './ui/index.js'
@@ -51,6 +52,8 @@ export function App({ options }: Props) {
 	const [phase, setPhase] = useState<Phase>('loading')
 
 	const [showHelp, setShowHelp] = useState(false)
+
+	const [search, setSearch] = useState<SearchState>({ query: '', editing: false })
 
 	const [cursorState, setCursor] = useState(0)
 
@@ -142,59 +145,125 @@ export function App({ options }: Props) {
 
 	useInput(
 		(input, key) => {
-			if (input === 'q' || (key.ctrl && input === 'c')) {
-				stop()
+			// Ink passes a run of printable characters read in one chunk to `useInput` whole, as
+			// it would a paste, so keys typed faster than the event loop reads stdin (key repeat,
+			// a busy frame, a laggy SSH link) arrive as `"jj"` and match no binding. Treat such a
+			// run as its keys in order; the search prompt then appends them one by one, so a paste
+			// into it lands whole. Ink already splits escape sequences and Ctrl+C into their own
+			// events, so a run never carries them.
+			const keys = input.length > 1 && !key.ctrl && !key.meta ? Array.from(input) : [input]
 
-				return
+			// Later keys in a run must see the cursor, help and search state earlier ones left,
+			// before React re-renders, so track them locally. Statuses stay as this render drew
+			// them: in a run like `"ss"`, both keys act on the status the user saw.
+			let index = cursor
+
+			let help = showHelp
+
+			let { query, editing } = search
+
+			const updateSearch = (next: SearchState) => {
+				;({ query, editing } = next)
+
+				setSearch(next)
 			}
 
-			if (input === '?') {
-				setShowHelp((open) => !open)
+			for (const char of keys) {
+				if (key.ctrl && char === 'c') {
+					stop()
 
-				return
-			}
+					return
+				}
 
-			// While help is open it captures all other input; Esc closes it.
-			if (showHelp) {
-				if (key.escape) setShowHelp(false)
+				// The open search prompt captures every key, so `q`, `?` and the action keys type
+				// into the query instead of acting.
+				if (editing) {
+					if (key.escape) updateSearch({ query: '', editing: false })
+					else if (key.return) updateSearch({ query, editing: false })
+					else if (key.backspace || key.delete) updateSearch({ query: query.slice(0, -1), editing })
+					else if (key.ctrl && char === 'u') updateSearch({ query: '', editing })
+					else if (!key.ctrl && !key.meta)
+						updateSearch({ query: appendQuery(query, char), editing })
 
-				return
-			}
+					continue
+				}
 
-			if (processes.length === 0) return
+				if (char === 'q') {
+					stop()
 
-			if (key.upArrow || input === 'k') {
-				setCursor((i) => Math.max(0, i - 1))
+					return
+				}
 
-				return
-			}
+				if (char === '?') {
+					help = !help
 
-			if (key.downArrow || input === 'j') {
-				setCursor((i) => Math.min(processes.length - 1, i + 1))
+					setShowHelp(help)
 
-				return
-			}
+					continue
+				}
 
-			const selected = processes[cursor]
+				// While help is open it captures all other input; Esc closes it.
+				if (help) {
+					if (key.escape) {
+						help = false
 
-			if (!selected) return
+						setShowHelp(false)
+					}
 
-			const { name } = selected.workspace
+					continue
+				}
 
-			if (input === 's') {
-				if (selected.status === 'stopped') store.restartProcess(name)
-				else store.stopProcess(name)
-			} else if (input === 'p') {
-				if (selected.status === 'paused') store.resumeProcess(name)
-				else store.pauseProcess(name)
-			} else if (input === 'x') {
-				store.killProcess(name)
-			} else if (input === 'r') {
-				store.restartProcess(name)
-			} else if (input === 'f') {
-				store.startAnyway(name)
-			} else if (input === 'c') {
-				store.clearLogs(name)
+				if (char === '/') {
+					updateSearch({ query: '', editing: true })
+
+					continue
+				}
+
+				if (key.escape && query !== '') {
+					updateSearch({ query: '', editing: false })
+
+					continue
+				}
+
+				if (processes.length === 0) continue
+
+				if (key.upArrow || char === 'k') {
+					index = Math.max(0, index - 1)
+
+					setCursor(index)
+
+					continue
+				}
+
+				if (key.downArrow || char === 'j') {
+					index = Math.min(processes.length - 1, index + 1)
+
+					setCursor(index)
+
+					continue
+				}
+
+				const selected = processes[index]
+
+				if (!selected) continue
+
+				const { name } = selected.workspace
+
+				if (char === 's') {
+					if (selected.status === 'stopped') store.restartProcess(name)
+					else store.stopProcess(name)
+				} else if (char === 'p') {
+					if (selected.status === 'paused') store.resumeProcess(name)
+					else store.pauseProcess(name)
+				} else if (char === 'x') {
+					store.killProcess(name)
+				} else if (char === 'r') {
+					store.restartProcess(name)
+				} else if (char === 'f') {
+					store.startAnyway(name)
+				} else if (char === 'c') {
+					store.clearLogs(name)
+				}
 			}
 		},
 		{ isActive: isRawModeSupported },
@@ -213,6 +282,7 @@ export function App({ options }: Props) {
 					selectedIndex={cursor}
 					title={options.title}
 					showMetrics={options.showMetrics}
+					search={search}
 				/>
 			)}
 		</FramesContext>

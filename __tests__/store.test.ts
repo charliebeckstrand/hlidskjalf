@@ -1291,6 +1291,9 @@ describe('on Windows', () => {
 
 		expect(hoisted.taskkills).toContainEqual(['/pid', String(child?.pid), '/T', '/F'])
 
+		// The note names what actually happened: no signal was sent.
+		expect(logs('web')).toContain('[hlidskjalf] stopping (taskkill)...')
+
 		expect(vi.mocked(process.kill)).not.toHaveBeenCalled()
 	})
 

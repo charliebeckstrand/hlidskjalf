@@ -5,6 +5,7 @@
  * Windows), so the harness needs no compiler and no `script(1)`.
  */
 
+import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { type IPty, spawn } from '@lydell/node-pty'
 import xterm from '@xterm/headless'
@@ -44,9 +45,9 @@ export interface Session {
 	/** Poll until `test` holds for the screen (a string means "some row contains it"). */
 	waitFor(test: string | ((screen: string[]) => boolean), timeout?: number): Promise<string[]>
 	/**
-	 * Type a literal string, or a named key. Wait for a key's effect before pressing the next:
-	 * Ink hands a chunk read from stdin to `useInput` whole, so two keys that reach the pty
-	 * before the bin reads either arrive as one input (`"jj"`) that matches no binding.
+	 * Type a literal string, or a named key. A string of several keys goes in one write, like
+	 * keys typed faster than the bin reads them. To assert on each key's effect, wait for it
+	 * before pressing the next.
 	 */
 	press(key: Key | (string & {})): void
 	resize(columns: number, rows: number): void
@@ -176,7 +177,15 @@ export function launch({ cwd, columns = 100, rows = 30 }: LaunchOptions): Sessio
 		exited,
 		async dispose() {
 			if (alive) {
-				pty.kill('SIGKILL')
+				if (process.platform === 'win32') {
+					// ConPTY has no signals (node-pty throws on any), and terminating the bin alone
+					// would skip its exit backstop, stranding the cmd.exe and pnpm processes under
+					// it with their working directory inside the fixture, which then can't be
+					// deleted. End the whole tree, as hlidskjalf itself does.
+					spawnSync('taskkill', ['/pid', String(pty.pid), '/T', '/F'], { stdio: 'ignore' })
+				} else {
+					pty.kill('SIGKILL')
+				}
 
 				await Promise.race([exited, sleep(2000)])
 			}

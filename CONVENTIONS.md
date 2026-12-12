@@ -42,7 +42,7 @@ Vitest, in `__tests__/<module>.test.ts(x)` (flat, named after the module under t
 
 `pnpm test:coverage` enforces thresholds in `vitest.config.ts` (99/97/98/99 statements/branches/functions/lines) over `src/` minus the CLI entry (`index.tsx`, which only the e2e suite runs), type-only files and re-export barrels. New code, views and hooks included, should come with tests that keep those numbers.
 
-End-to-end tests live in `__e2e__/<area>.e2e.ts` and run under `vitest.e2e.config.ts` (`pnpm test:e2e`, after `pnpm build`). Each test calls `start()` from `harness.ts`, which builds a fixture repo of fake dev servers (`server.ts`), runs the built bin in a pty and mirrors it in a headless xterm; assert on `screen()` rows and on the fixture's recorded PIDs, never on raw output or sleeps. Wait for a key's effect before pressing the next: Ink reads keys that arrive together as one input. They are for what only a real terminal shows (layout, keys, signals, child cleanup); logic belongs in `__tests__/`.
+End-to-end tests live in `__e2e__/<area>.e2e.ts` and run under `vitest.e2e.config.ts` (`pnpm test:e2e`, after `pnpm build`). Each test calls `start()` from `harness.ts`, which builds a fixture repo of fake dev servers (`server.ts`), runs the built bin in a pty and mirrors it in a headless xterm; assert on `screen()` rows and on the fixture's recorded PIDs, never on raw output or sleeps. To assert on each key's effect, wait for it before pressing the next. They are for what only a real terminal shows (layout, keys, signals, child cleanup); logic belongs in `__tests__/`.
 
 ## Benchmarks
 
