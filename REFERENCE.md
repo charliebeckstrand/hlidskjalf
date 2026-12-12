@@ -23,16 +23,16 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `workspaces.ts` | Discovery under `packages/`, `apps/`, `services/`; name validation; filter parsing (`name...` for transitive deps); dependency sort. |
 | `watcher.ts` | Debounced, three-layer non-recursive `fs.watch` tree that triggers re-discovery. |
 | `store/` | The process supervisor. See below. |
-| `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys. |
+| `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys, log search (query matching, highlight runs and the incremental match index in `search.ts`). |
 | `platform/` | OS differences in launching and killing process trees: `cmd.exe` invocation of `.cmd` shims and `taskkill /T` on Windows, process groups and negative-pid signals on POSIX, suspend support. |
-| `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` elsewhere; pure parsers plus the poll loop (`createMeter`). |
-| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS; the one per-OS seam). |
+| `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` on macOS, one long-lived PowerShell session reading `Win32_Process` on Windows (`windows.ts`); pure parsers plus the poll loop (`createMeter`). |
+| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS, none yet on Windows; the one per-OS seam in `owner.ts`). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
 | `timers.ts` | Unref'd timer primitives: `createUnrefTimer`, `clearTimer`, `every`. |
 | `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, the frame scheduler that paces renders. No Ink/React. |
-| `hooks/` | Ink-bound React hooks: log scroll, terminal size, spinner frame, raw-mode support. |
+| `hooks/` | Ink-bound React hooks: log scroll, log search (`n`/`N` over the selected log's matches), terminal size, the frame scheduler context, spinner frame, raw-mode support. |
 | `views/primitives/` | `Cell`, `Panel`, `Spinner`, `StatusGlyph`. |
 | `views/chrome/` | `Header`, `Help`, `Loading`. |
 | `views/dashboard/` | Process table (`process.tsx`), log panel (`log-panel.tsx` subscribes to the selected ring, `log.tsx` draws it), and the composed `Dashboard`. |
@@ -74,4 +74,4 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `pnpm bench [suite…]` | `tinybench` suites from `__benchmarks__/`. |
 | `pnpm soak [scenario…]` | End-to-end soak of the built bin against fake noisy workspaces in a pty: RSS, heap, CPU, event-loop delay, terminal bytes (`__benchmarks__/soak/`). Run `pnpm build` first. |
 
-Toolchain: pnpm 12 (`packageManager`), Node ≥ 22.18 (`engines`), Node 24 for development (`.nvmrc`). CI (`.github/workflows/ci.yml`) runs lint, typecheck, test with coverage, build and the end-to-end suite on Node 22 and 24 for PRs into `main` and pushes to it, and uploads the Node 24 coverage to Codecov. `release.yml` publishes to npm with provenance when `package.json`'s version on `main` isn't on npm yet, then tags and creates a GitHub release from the matching `CHANGELOG.md` section.
+Toolchain: pnpm 12 (`packageManager`), Node ≥ 22.18 (`engines`), Node 24 for development (`.nvmrc`). CI (`.github/workflows/ci.yml`) runs lint, typecheck, test with coverage, build and the end-to-end suite on Node 22 and 24 for PRs into `main` and pushes to it, plus typecheck, test, build and the end-to-end suite on `windows-latest` (Node 24, ConPTY), and uploads the Node 24 coverage to Codecov. `ci-ok` is the single required check. `release.yml` publishes to npm with provenance when `package.json`'s version on `main` isn't on npm yet, then tags and creates a GitHub release from the matching `CHANGELOG.md` section.
