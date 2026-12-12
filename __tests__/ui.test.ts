@@ -131,11 +131,10 @@ describe('themes', () => {
 		expect(resolvePalette({ url: '#123456' })).toEqual({ ...themes.bifrost, url: '#123456' })
 	})
 
-	it('fills both accent slots from a custom accent, and url from it unless set', () => {
+	it('colours URLs with a custom accent unless url is set', () => {
 		expect(resolvePalette({ accent: '#E11D48' })).toEqual({
 			...themes.bifrost,
 			accent: '#E11D48',
-			accentBright: '#E11D48',
 			url: '#E11D48',
 		})
 

@@ -7,9 +7,8 @@ import { isPlainObject } from '../utilities.js'
 
 /** The slots every theme must fill. Consumers read these by name at render time. */
 export interface ColorPalette {
-	// Brand
+	// Brand: the title, panel headings and loading screen
 	accent: string
-	accentBright: string
 	// Status
 	success: string
 	warning: string
@@ -55,29 +54,25 @@ const SHARED: SharedColors = {
 export const themes = {
 	// Default — electric purples, sky blues, and starlight whites.
 	bifrost: {
-		accent: '#7C8EF2',
-		accentBright: '#BEC7F9',
+		accent: '#BEC7F9',
 		url: '#BEC7F9',
 		...SHARED,
 	},
 	// Ice — glacial blues, frost-white highlights.
 	niflheim: {
-		accent: '#38A9F5',
-		accentBright: '#82C8FA',
+		accent: '#82C8FA',
 		url: '#82C8FA',
 		...SHARED,
 	},
 	// Fire — molten oranges, ember golds, lime success.
 	muspelheim: {
-		accent: '#F97316',
-		accentBright: '#FCBB8D',
+		accent: '#FCBB8D',
 		url: '#FCBB8D',
 		...SHARED,
 	},
 	// Realm of the Vanir and Freyja — blossom pinks.
 	vanaheim: {
-		accent: '#EC4899',
-		accentBright: '#F9A8D4',
+		accent: '#F9A8D4',
 		url: '#F9A8D4',
 		...SHARED,
 	},
@@ -173,7 +168,7 @@ export function parseThemeOptions(value: unknown): ThemeOptions | undefined {
 
 /**
  * The full palette for a preset name or custom options. Custom options start from the default
- * theme; a custom `accent` fills both accent slots, so the colour picked is the one shown.
+ * theme; a custom `accent` also colours URLs unless `url` is set.
  */
 export function resolvePalette(theme: Theme): ColorPalette {
 	if (typeof theme === 'string') return themes[theme]
@@ -184,7 +179,7 @@ export function resolvePalette(theme: Theme): ColorPalette {
 
 	return {
 		...base,
-		...(accent && { accent, accentBright: accent, url: accent }),
+		...(accent && { accent, url: accent }),
 		...(url && { url }),
 		...status,
 	}
