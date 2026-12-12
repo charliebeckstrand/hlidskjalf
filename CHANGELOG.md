@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   loader and was never documented. The package now exports only `defineConfig` and the
   `Config` type.
 
+### Fixed
+
+- **Keys typed quickly are no longer lost** — keys that arrived together, from a held key, a
+  fast double tap or a laggy SSH link, were read as one input that matched no shortcut, so
+  all of them were ignored. Each key now takes effect in order.
+
 ## [0.4.7]
 
 ### Changed
