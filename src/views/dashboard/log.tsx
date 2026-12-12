@@ -37,8 +37,10 @@ export const Log = memo(
 	}) {
 		const { rows, fills } = logRowKeys(lines, startIndex, height)
 
+		// No `overflow="hidden"`: each row is a single truncated line and the fills pad to the
+		// panel height, so nothing spills, and clipping made Ink re-slice every row each frame.
 		return (
-			<Panel height={height + 3} overflow="hidden" marginX={1} marginTop={1}>
+			<Panel height={height + 3} marginX={1} marginTop={1}>
 				<Box marginBottom={1}>
 					<Text color={colors.accentBright} bold>
 						Logs
