@@ -49,6 +49,9 @@ jobs:
 
       - run: pnpm build
 
+      # Drives the built bin in a real pty against fixture repos, so it runs after the build.
+      - run: pnpm test:e2e
+
   # Single stable check for the main ruleset to require, so matrix changes
   # don't rename the required status. always() makes it report on failure or
   # cancellation instead of being skipped, which rulesets would treat as passing.
