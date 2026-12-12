@@ -74,11 +74,11 @@ export const themes = {
 		url: '#FCBB8D',
 		...SHARED,
 	},
-	// Realm of the dead — muted slate greys.
-	helheim: {
-		accent: '#64748B',
-		accentBright: '#94A3B8',
-		url: '#94A3B8',
+	// Realm of the Vanir and Freyja — blossom pinks.
+	vanaheim: {
+		accent: '#EC4899',
+		accentBright: '#F9A8D4',
+		url: '#F9A8D4',
 		...SHARED,
 	},
 } as const satisfies Record<string, ColorPalette>
@@ -113,13 +113,13 @@ export type Theme = ThemeName | ThemeOptions
 
 /**
  * Elemental aliases for the realm names: `--theme=ice` resolves to `niflheim`
- * (`fire`→`muspelheim`, `ash`→`helheim`). Accepted anywhere a theme name is — both the
+ * (`fire`→`muspelheim`, `bloom`→`vanaheim`). Accepted anywhere a theme name is — both the
  * CLI flag and the persisted config flow through {@link parseTheme}.
  */
 export const THEME_ALIASES = {
 	ice: 'niflheim',
 	fire: 'muspelheim',
-	ash: 'helheim',
+	bloom: 'vanaheim',
 } as const satisfies Record<string, ThemeName>
 
 /** The palette used when none is configured. */

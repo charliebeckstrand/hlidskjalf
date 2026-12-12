@@ -21,7 +21,7 @@ export interface Config {
 	watch?: boolean
 	/**
 	 * Colour theme. Defaults to `bifrost` (electric purples and sky blues). Accepts a realm
-	 * name (`niflheim`, `muspelheim`, `helheim`), an elemental alias (`ice`, `fire`, `ash`), or
+	 * name (`niflheim`, `muspelheim`, `vanaheim`), an elemental alias (`ice`, `fire`, `bloom`), or
 	 * your own hex colours; any colour you leave out keeps the default.
 	 *
 	 * @example { accent: '#FDA4AF' }

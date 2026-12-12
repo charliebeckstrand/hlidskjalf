@@ -45,7 +45,7 @@ pnpm dev
 | `bifrost` | — | Default — electric purples, sky blues, and starlight whites. |
 | `niflheim` | `ice` | Ice — glacial blues, frost-white highlights. |
 | `muspelheim` | `fire` | Fire — molten oranges, ember golds. |
-| `helheim` | `ash` | Ash — muted, quiet greys. |
+| `vanaheim` | `bloom` | Bloom — blossom pinks. |
 
 <table>
   <tr>
@@ -54,7 +54,7 @@ pnpm dev
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/muspelheim.svg" alt="muspelheim theme" /><br /><code>muspelheim</code></td>
-    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/helheim.svg" alt="helheim theme" /><br /><code>helheim</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/vanaheim.svg" alt="vanaheim theme" /><br /><code>vanaheim</code></td>
   </tr>
 </table>
 
