@@ -81,6 +81,10 @@ beforeEach(() => {
 
 	mock.store.getLog.mockImplementation(() => undefined)
 
+	// useSyncExternalStore needs a stable snapshot: the factory's default returns a fresh array on
+	// every read, which re-renders forever in a test that never sets one.
+	mock.store.getSnapshot.mockReturnValue([])
+
 	// Reset shutdown to a fast resolve each test — clearAllMocks keeps implementations, so a
 	// test that makes it hang (the force-quit case) must not leak that into the next.
 	mock.store.shutdown.mockImplementation(async () => {})
