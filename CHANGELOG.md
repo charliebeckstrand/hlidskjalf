@@ -26,6 +26,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Quiet packages stay `watching`** — a workspace without a URL, such as a package's watch
+  build, is no longer marked `idle` after five minutes of silence, since there is nothing to
+  check and silence is normal for it. Workspaces with a URL still go `idle` only when the URL
+  stops answering.
 - **Installs only itself** — React and Ink are bundled into the bin, but they were also
   listed as dependencies, so installing hlidskjalf pulled in about 40 packages (25 MB) that
   nothing loaded. They're now build-time only, which brings an install down to about 0.5 MB.

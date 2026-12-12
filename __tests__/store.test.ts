@@ -299,6 +299,8 @@ afterEach(async () => {
 
 	vi.restoreAllMocks()
 
+	vi.unstubAllGlobals()
+
 	pinPlatform(realPlatform)
 })
 
@@ -2122,12 +2124,19 @@ describe('guards and races', () => {
 
 		await store.start()
 
-		childFor('web')?.out('Watching for changes\n')
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => {
+				throw new Error('unreachable')
+			}),
+		)
 
-		expect(get('web')?.status).toBe('watching')
+		childFor('web')?.out('Local: http://localhost:3000\n')
 
-		// No URL was parsed, so once output goes quiet past the idle threshold the heartbeat
-		// marks it idle directly — exercising the store's setStatus wiring into the monitor.
+		expect(get('web')?.status).toBe('ready')
+
+		// Once output goes quiet past the idle threshold the heartbeat probes the URL, finds it
+		// unreachable and marks it idle — exercising the store's setStatus wiring into the monitor.
 		await vi.advanceTimersByTimeAsync(310_000)
 
 		expect(get('web')?.status).toBe('idle')
