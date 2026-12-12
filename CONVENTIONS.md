@@ -45,3 +45,5 @@ Vitest, in `__tests__/<module>.test.ts(x)` (flat, named after the module under t
 ## Benchmarks
 
 Hot paths (line reassembly, log parsing and buffering, metrics parsing, layout, discovery) have `tinybench` suites in `__benchmarks__/*.bench.ts`, registered in `__benchmarks__/index.ts`. Run them with `pnpm bench [suite…]`. When you change a benchmarked function, compare before and after.
+
+A micro-benchmark can't see costs that multiply across the pipeline (renders per line, frames per second, bytes to the terminal). For a change to the store, the store-to-view bridge or rendering, run `pnpm build && pnpm soak` before and after: it drives the built bin against fake dev servers in a pty and reports memory, CPU and terminal output per scenario.
