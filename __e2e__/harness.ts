@@ -5,6 +5,7 @@
  * Windows), so the harness needs no compiler and no `script(1)`.
  */
 
+import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { type IPty, spawn } from '@lydell/node-pty'
 import xterm from '@xterm/headless'
@@ -176,8 +177,15 @@ export function launch({ cwd, columns = 100, rows = 30 }: LaunchOptions): Sessio
 		exited,
 		async dispose() {
 			if (alive) {
-				// ConPTY has no signals: node-pty throws on any, and with none terminates the bin.
-				pty.kill(process.platform === 'win32' ? undefined : 'SIGKILL')
+				if (process.platform === 'win32') {
+					// ConPTY has no signals (node-pty throws on any), and terminating the bin alone
+					// would skip its exit backstop, stranding the cmd.exe and pnpm processes under
+					// it with their working directory inside the fixture, which then can't be
+					// deleted. End the whole tree, as hlidskjalf itself does.
+					spawnSync('taskkill', ['/pid', String(pty.pid), '/T', '/F'], { stdio: 'ignore' })
+				} else {
+					pty.kill('SIGKILL')
+				}
 
 				await Promise.race([exited, sleep(2000)])
 			}
