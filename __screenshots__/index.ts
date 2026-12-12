@@ -6,8 +6,8 @@
  *
  *   pnpm screenshots [theme…] [--bin=dist/index.js] [--out=docs/screenshots]
  *
- * `pnpm screenshots` builds first. Needs `pnpm` on PATH (the bin spawns it) and ports 3001,
- * 4000 and 5173 free.
+ * `pnpm screenshots` builds first. macOS and Linux only: the fixture's bin shims are shell
+ * scripts. Needs `pnpm` on PATH (the bin spawns it) and ports 3001, 4000 and 5173 free.
  */
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
