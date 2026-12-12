@@ -36,6 +36,21 @@ describe('navigation', () => {
 			(s) => isSelected(s, 'alpha') && s.some((r) => r.includes('alpha line 003')),
 		)
 	})
+
+	it('applies keys that arrive in one read in order', async () => {
+		const { fixture, session } = await start(APPS)
+
+		// One write, so the bin reads all three keys as a single chunk.
+		session.press('jjs')
+
+		await session.waitFor(
+			(s) => isSelected(s, 'gamma') && (rowOf(s, 'gamma')?.includes('stopped') ?? false),
+		)
+
+		await until(() => fixture.alive('gamma').length === 0, 'gamma to exit')
+
+		expect(fixture.alive('alpha')).toHaveLength(1)
+	})
 })
 
 describe('actions', () => {

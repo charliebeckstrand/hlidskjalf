@@ -44,9 +44,9 @@ export interface Session {
 	/** Poll until `test` holds for the screen (a string means "some row contains it"). */
 	waitFor(test: string | ((screen: string[]) => boolean), timeout?: number): Promise<string[]>
 	/**
-	 * Type a literal string, or a named key. Wait for a key's effect before pressing the next:
-	 * Ink hands a chunk read from stdin to `useInput` whole, so two keys that reach the pty
-	 * before the bin reads either arrive as one input (`"jj"`) that matches no binding.
+	 * Type a literal string, or a named key. A string of several keys goes in one write, like
+	 * keys typed faster than the bin reads them. To assert on each key's effect, wait for it
+	 * before pressing the next.
 	 */
 	press(key: Key | (string & {})): void
 	resize(columns: number, rows: number): void

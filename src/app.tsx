@@ -142,59 +142,85 @@ export function App({ options }: Props) {
 
 	useInput(
 		(input, key) => {
-			if (input === 'q' || (key.ctrl && input === 'c')) {
-				stop()
+			// Ink passes a run of printable characters read in one chunk to `useInput` whole, as
+			// it would a paste, so keys typed faster than the event loop reads stdin (key repeat,
+			// a busy frame, a laggy SSH link) arrive as `"jj"` and match no binding. The dashboard
+			// has no text entry, so treat such a run as its keys in order. Ink already splits
+			// escape sequences and Ctrl+C into their own events, so a run never carries them.
+			const keys = input.length > 1 && !key.ctrl && !key.meta ? Array.from(input) : [input]
 
-				return
-			}
+			// Later keys in a run must see the cursor and help state earlier ones left, before React
+			// re-renders, so track both locally. Statuses stay as this render drew them: in a run
+			// like `"ss"`, both keys act on the status the user saw.
+			let index = cursor
 
-			if (input === '?') {
-				setShowHelp((open) => !open)
+			let help = showHelp
 
-				return
-			}
+			for (const char of keys) {
+				if (char === 'q' || (key.ctrl && char === 'c')) {
+					stop()
 
-			// While help is open it captures all other input; Esc closes it.
-			if (showHelp) {
-				if (key.escape) setShowHelp(false)
+					return
+				}
 
-				return
-			}
+				if (char === '?') {
+					help = !help
 
-			if (processes.length === 0) return
+					setShowHelp(help)
 
-			if (key.upArrow || input === 'k') {
-				setCursor((i) => Math.max(0, i - 1))
+					continue
+				}
 
-				return
-			}
+				// While help is open it captures all other input; Esc closes it.
+				if (help) {
+					if (key.escape) {
+						help = false
 
-			if (key.downArrow || input === 'j') {
-				setCursor((i) => Math.min(processes.length - 1, i + 1))
+						setShowHelp(false)
+					}
 
-				return
-			}
+					continue
+				}
 
-			const selected = processes[cursor]
+				if (processes.length === 0) continue
 
-			if (!selected) return
+				if (key.upArrow || char === 'k') {
+					index = Math.max(0, index - 1)
 
-			const { name } = selected.workspace
+					setCursor(index)
 
-			if (input === 's') {
-				if (selected.status === 'stopped') store.restartProcess(name)
-				else store.stopProcess(name)
-			} else if (input === 'p') {
-				if (selected.status === 'paused') store.resumeProcess(name)
-				else store.pauseProcess(name)
-			} else if (input === 'x') {
-				store.killProcess(name)
-			} else if (input === 'r') {
-				store.restartProcess(name)
-			} else if (input === 'f') {
-				store.startAnyway(name)
-			} else if (input === 'c') {
-				store.clearLogs(name)
+					continue
+				}
+
+				if (key.downArrow || char === 'j') {
+					index = Math.min(processes.length - 1, index + 1)
+
+					setCursor(index)
+
+					continue
+				}
+
+				const selected = processes[index]
+
+				if (!selected) continue
+
+				const { name } = selected.workspace
+
+				if (char === 's') {
+					if (selected.status === 'stopped') store.restartProcess(name)
+					else store.stopProcess(name)
+				} else if (char === 'p') {
+					if (selected.status === 'paused') store.resumeProcess(name)
+					else store.pauseProcess(name)
+				} else if (char === 'x') {
+					store.killProcess(name)
+				} else if (char === 'r') {
+					store.restartProcess(name)
+				} else if (char === 'f') {
+					store.startAnyway(name)
+				} else if (char === 'c') {
+					store.clearLogs(name)
+				}
 			}
 		},
 		{ isActive: isRawModeSupported },
