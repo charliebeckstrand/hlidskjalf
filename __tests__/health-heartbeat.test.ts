@@ -75,6 +75,29 @@ describe('createHeartbeat', () => {
 		expect(setStatus).toHaveBeenCalledWith('web', 'ready')
 	})
 
+	it('restores the probed process when other workspaces are tracked beside it', async () => {
+		vi.useFakeTimers()
+
+		vi.stubGlobal('fetch', reachable())
+
+		const e = entry('idle', { url: 'http://localhost:3001', lastGoodStatus: 'ready' })
+
+		// The probed process is not the first entry, so the in-flight check must match it by
+		// name past the others rather than settle on whichever comes first.
+		const setStatus = run(
+			new Map([
+				['api', entry('building')],
+				['web', e],
+			]),
+		)
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(setStatus).toHaveBeenCalledTimes(1)
+
+		expect(setStatus).toHaveBeenCalledWith('web', 'ready')
+	})
+
 	it('leaves an unreachable idle process idle', async () => {
 		vi.useFakeTimers()
 

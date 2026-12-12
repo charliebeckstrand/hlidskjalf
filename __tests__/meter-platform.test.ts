@@ -209,6 +209,22 @@ describe('createMeter (Windows process table)', () => {
 		expect(table.closed).toBe(1)
 	})
 
+	it('discards a sample that lands after stop(), and polls no more', async () => {
+		table.rows = '100 1 0 2048'
+
+		const setMetrics = vi.fn(() => true)
+
+		// The first read starts at construction; stopping before it settles must keep its rows
+		// from reaching a torn-down store, and must not re-arm the poll.
+		createMeter({ roots: () => new Map([[100, 'web']]), setMetrics, onChange: () => {} }).stop()
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(setMetrics).not.toHaveBeenCalled()
+
+		expect(table.reads).toBe(1)
+	})
+
 	it('skips a sample the session fails, and keeps polling', async () => {
 		table.rows = new Error('session ended')
 

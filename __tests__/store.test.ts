@@ -1985,6 +1985,11 @@ describe('metrics', () => {
 		expect(get('web')?.status).toBe('stopped')
 
 		expect(get('web')?.metrics).toBeUndefined()
+
+		// A stopped process is no longer a sampling root, so later polls leave it blank.
+		await vi.advanceTimersByTimeAsync(6000)
+
+		expect(get('web')?.metrics).toBeUndefined()
 	})
 
 	it('clears stale metrics once a process crashes', async () => {
@@ -2295,6 +2300,29 @@ describe('port conflicts', () => {
 		expect(get('web')?.conflict).toEqual({ port: 3000, holder: 'workspace api' })
 	})
 
+	it("names a stranger's process by its program, even when it reports a process group", async () => {
+		hoisted.discovered.current = [WEB_3000, API]
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, {
+			pid: 4242,
+			pgid: 4242,
+			command: '/usr/bin/python3 -m http.server 3000',
+		})
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		// api runs in a group of ours, but not the one holding the port.
+		expect(childFor('api')).toBeDefined()
+
+		expect(get('web')?.conflict).toEqual({ port: 3000, holder: 'python3 (pid 4242)' })
+	})
+
 	it('names a group still draining after its workspace was replaced', async () => {
 		hoisted.discovered.current = [API]
 
@@ -2551,5 +2579,181 @@ describe('port conflicts', () => {
 		await vi.advanceTimersByTimeAsync(2000)
 
 		expect(spawnCount('web')).toBe(1)
+	})
+})
+
+describe('child output and teardown edges', () => {
+	it('logs and parses stderr like stdout', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.stderr.emit('data', Buffer.from('[ERROR] Could not resolve "./missing"\n'))
+
+		expect(logs('web').at(-1)).toBe('[ERROR] Could not resolve "./missing"')
+
+		expect(get('web')?.status).toBe('error')
+	})
+
+	it('absorbs an error on a stdio pipe', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = childFor('web')
+
+		child?.out('Watching for changes\n')
+
+		// EPIPE/EIO as the child's end tears down. With no listener Node would rethrow it as an
+		// uncaught exception and take hlidskjalf down without shutdown.
+		expect(() => child?.stdout.emit('error', new Error('EPIPE'))).not.toThrow()
+
+		expect(() => child?.stderr.emit('error', new Error('EIO'))).not.toThrow()
+
+		expect(get('web')?.status).toBe('watching')
+	})
+
+	it('logs a final line written without a newline before the child exits', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		const child = childFor('web')
+
+		child?.out('Error: Cannot find module "next"')
+
+		expect(logs('web')).not.toContain('Error: Cannot find module "next"')
+
+		child?.exit(1)
+
+		expect(logs('web')).toContain('Error: Cannot find module "next"')
+	})
+
+	it('ignores output and errors from a replaced child still draining', async () => {
+		hoisted.discovered.current = [APP]
+
+		store = makeStore({ watch: true })
+
+		await store.start()
+
+		const first = childFor('web') as InstanceType<typeof hoisted.FakeChild>
+
+		// The removed child exits but a grandchild holds its pipes open.
+		first.deferClose = true
+
+		discover()
+
+		discover(APP)
+
+		expect(childFor('web')).not.toBe(first)
+
+		first.out('Error: Command failed with signal SIGTERM\n')
+
+		first.emit('error', new Error('EPIPE'))
+
+		expect(logs('web').some((l) => l.includes('SIGTERM'))).toBe(false)
+
+		expect(get('web')?.status).toBe('building')
+
+		first.closeNow()
+	})
+
+	it('wakes an idle process back to its last status when it logs again', async () => {
+		vi.useFakeTimers()
+
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.out('Watching for changes\n')
+
+		await vi.advanceTimersByTimeAsync(310_000)
+
+		expect(get('web')?.status).toBe('idle')
+
+		childFor('web')?.out('GET / 200 in 12ms\n')
+
+		expect(get('web')?.status).toBe('watching')
+	})
+
+	it('ends a pending fsevents rebuild on shutdown without respawning after it', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.exit(1, 'SIGABRT')
+
+		const rebuild = hoisted.spawned.find((c) => c.args[0] === 'rebuild')
+
+		await store.shutdown()
+
+		expect(rebuild?.lastSignal).toBe('SIGTERM')
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+	})
+
+	it('killAllSync SIGKILLs a pending fsevents rebuild, tolerating one already gone', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.exit(1, 'SIGABRT')
+
+		const rebuild = hoisted.spawned.find((c) => c.args[0] === 'rebuild')
+
+		vi.spyOn(rebuild as InstanceType<typeof hoisted.FakeChild>, 'kill').mockImplementationOnce(
+			() => {
+				throw new Error('ESRCH')
+			},
+		)
+
+		expect(() => store.killAllSync()).not.toThrow()
+
+		expect(rebuild?.kill).toHaveBeenCalledWith('SIGKILL')
+	})
+
+	it('does not respawn a crashed workspace replaced during its fsevents rebuild', async () => {
+		store = makeStore({ watch: true })
+
+		await store.start()
+
+		childFor('web')?.exit(1, 'SIGABRT')
+
+		const rebuild = hoisted.spawned.find((c) => c.args[0] === 'rebuild')
+
+		// Removed and re-added while the rebuild runs: the new entry spawned its own child.
+		discover()
+
+		discover(APP)
+
+		expect(spawnCount('web')).toBe(2)
+
+		rebuild?.exit(0)
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(2)
+	})
+
+	it('ignores startAnyway once shutdown has begun', async () => {
+		hoisted.discovered.current = [{ ...APP, port: 3000 }]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		expect(get('web')?.status).toBe('conflict')
+
+		await store.shutdown()
+
+		store.startAnyway('web')
+
+		expect(spawnCount('web')).toBe(0)
 	})
 })

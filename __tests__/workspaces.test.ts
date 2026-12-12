@@ -275,6 +275,39 @@ describe('discoverWorkspaces', () => {
 		}
 	})
 
+	it('skips workspaces under a parent dir symlinked outside the root', () => {
+		// A symlinked workspace dir is skipped before resolution (readdir reports a symlink, not a
+		// directory); a symlinked parent is where the realpath containment check does its work.
+		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
+
+		try {
+			fs.mkdirSync(join(outside, 'evil'))
+
+			fs.writeFileSync(
+				join(outside, 'evil', 'package.json'),
+				JSON.stringify({ name: 'evil', scripts: { dev: 'x' } }),
+			)
+
+			fs.symlinkSync(outside, join(tmpDir, 'packages'))
+
+			createWorkspace('apps', 'web', { name: 'web', scripts: { dev: 'x' } })
+
+			expect(discoverWorkspaces(tmpDir)).toEqual([{ name: 'web', kind: 'app', deps: [] }])
+		} finally {
+			fs.rmSync(outside, { recursive: true, force: true })
+		}
+	})
+
+	it('skips a workspace whose package.json is valid JSON but not an object', () => {
+		const wsDir = join(tmpDir, 'packages', 'x')
+
+		fs.mkdirSync(wsDir, { recursive: true })
+
+		fs.writeFileSync(join(wsDir, 'package.json'), '["web"]')
+
+		expect(discoverWorkspaces(tmpDir)).toEqual([])
+	})
+
 	it('skips a workspace dir that exists as a plain file without throwing', () => {
 		// A file named `packages` passes existsSync but makes readdirSync throw ENOTDIR. The
 		// containing scan (reachable from a watcher-triggered rediscovery) must not propagate

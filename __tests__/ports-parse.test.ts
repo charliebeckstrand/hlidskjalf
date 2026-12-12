@@ -204,6 +204,7 @@ describe('addressInUsePort', () => {
 		'Local: http://localhost:3000/',
 		'the variable is in use',
 		'EADDRINUSE',
+		'Port 70000 is already in use',
 	])('ignores %j', (line) => {
 		expect(addressInUsePort(line)).toBeUndefined()
 	})

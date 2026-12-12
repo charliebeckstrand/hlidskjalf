@@ -135,8 +135,14 @@ describe('loadConfig', () => {
 		expect(await loadConfig(tmpDir)).toEqual({ ports: { web: 3000, docs: false } })
 	})
 
-	it('drops a ports value that is not an object, or has no valid entry', async () => {
+	it('drops a ports value that is not an object', async () => {
 		write('hlidskjalf.config.ts', 'export default { ports: [3000] }')
+
+		expect(await loadConfig(tmpDir)).toEqual({})
+	})
+
+	it('drops a ports object none of whose entries is valid', async () => {
+		write('hlidskjalf.config.ts', 'export default { ports: { "Bad Name": 3000, web: 0 } }')
 
 		expect(await loadConfig(tmpDir)).toEqual({})
 	})

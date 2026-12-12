@@ -41,9 +41,11 @@ vi.mock('node:fs', () => ({
 // Pin the page size so the /proc RSS→bytes conversion is host-independent: the real
 // `getconf PAGE_SIZE` reports 4096 on x86 Linux but 16384 on Apple Silicon, which would
 // inflate the asserted memory 4x. The /proc path never shells out to anything else.
+const getconf = vi.hoisted(() => ({ output: '4096\n' }))
+
 vi.mock('node:child_process', () => ({
 	execFileSync: (file: string) => {
-		if (file === 'getconf') return '4096\n'
+		if (file === 'getconf') return getconf.output
 
 		throw new Error(`unexpected execFileSync: ${file}`)
 	},
@@ -81,6 +83,8 @@ beforeEach(() => {
 
 	proc.reads = []
 
+	getconf.output = '4096\n'
+
 	// The /proc reader is the Linux path; ensure it's the one selected.
 	Object.defineProperty(process, 'platform', { value: 'linux', configurable: true })
 })
@@ -117,6 +121,57 @@ describe('createMeter (/proc path)', () => {
 		expect(onChange).toHaveBeenCalled()
 
 		meter.stop()
+	})
+
+	it('rolls up every child of a parent, not only the first', () => {
+		proc.entries = ['1234', '5678', '5679']
+
+		setStat(1234, { ppid: 1, utime: 0, stime: 0, rssPages: 100 })
+
+		setStat(5678, { ppid: 1234, utime: 0, stime: 0, rssPages: 40 })
+
+		setStat(5679, { ppid: 1234, utime: 0, stime: 0, rssPages: 10 })
+
+		const setMetrics = vi.fn((_name: string, _metrics: { cpu: number; mem: number }) => true)
+
+		createMeter({ roots: () => new Map([[1234, 'web']]), setMetrics, onChange: () => {} }).stop()
+
+		expect(setMetrics).toHaveBeenCalledWith('web', { cpu: 0, mem: (100 + 40 + 10) * 4096 })
+	})
+
+	it('does not signal a change when no workspace took the sample', () => {
+		proc.entries = ['1234']
+
+		setStat(1234, { ppid: 1, utime: 0, stime: 0, rssPages: 100 })
+
+		// setMetrics answers false for a workspace removed while the sample was being taken.
+		const setMetrics = vi.fn(() => false)
+
+		const onChange = vi.fn()
+
+		createMeter({ roots: () => new Map([[1234, 'web']]), setMetrics, onChange }).stop()
+
+		expect(setMetrics).toHaveBeenCalled()
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it.each([
+		['the page size getconf reports', '16384\n', 16384],
+		['4096 when getconf prints nonsense', 'undefined\n', 4096],
+		['4096 when getconf prints zero', '0\n', 4096],
+	])('converts RSS pages with %s', (_label, output, pageSize) => {
+		getconf.output = output
+
+		proc.entries = ['1234']
+
+		setStat(1234, { ppid: 1, utime: 0, stime: 0, rssPages: 100 })
+
+		const setMetrics = vi.fn((_name: string, _metrics: { cpu: number; mem: number }) => true)
+
+		createMeter({ roots: () => new Map([[1234, 'web']]), setMetrics, onChange: () => {} }).stop()
+
+		expect(setMetrics).toHaveBeenCalledWith('web', { cpu: 0, mem: 100 * pageSize })
 	})
 
 	it('derives a positive CPU% from the cumulative-tick delta between samples', async () => {

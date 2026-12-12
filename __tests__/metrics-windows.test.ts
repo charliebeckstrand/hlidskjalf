@@ -188,4 +188,21 @@ describe('createProcessTable', () => {
 
 		table.close()
 	})
+	it('absorbs a stdio error so a dying session cannot crash the process', async () => {
+		const table = createProcessTable()
+
+		const read = table.read(1000)
+
+		const shell = shells.spawned[0]
+
+		// EPIPE on a write to a PowerShell that already exited; an 'error' with no listener
+		// would be rethrown as an uncaught exception. The 'close' that follows fails the read.
+		for (const stream of [shell?.stdin, shell?.stdout, shell?.stderr]) {
+			expect(() => stream?.emit('error', new Error('EPIPE'))).not.toThrow()
+		}
+
+		shell?.emit('close', 1)
+
+		await expect(read).rejects.toThrow(/ended/)
+	})
 })

@@ -1,16 +1,21 @@
-import fs, { watch } from 'node:fs'
+import fs, { type FSWatcher, realpathSync, watch } from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type Watcher, watchWorkspaces } from '../src/watcher.js'
 
-// Wrap fs.watch with a spy that delegates to the real implementation: the integration
-// tests below still observe real filesystem events, while the containment test can assert
-// which paths a watcher was actually placed on.
+// Wrap fs.watch (and realpathSync) with spies that delegate to the real implementation: the
+// integration tests below still observe real filesystem events, while other tests can assert
+// which paths a watcher was placed on, or replay an event the OS reports only on some platforms.
 vi.mock('node:fs', async (importActual) => {
 	const actual = await importActual<typeof import('node:fs')>()
 
-	return { ...actual, default: actual, watch: vi.fn(actual.watch) }
+	return {
+		...actual,
+		default: actual,
+		realpathSync: vi.fn(actual.realpathSync),
+		watch: vi.fn(actual.watch),
+	}
 })
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -230,6 +235,24 @@ describe('watchWorkspaces', () => {
 		}
 	})
 
+	it('does not watch workspace dirs under a parent symlinked outside the root', () => {
+		const outside = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-outside-'))
+
+		try {
+			fs.mkdirSync(join(outside, 'evil'))
+
+			fs.symlinkSync(outside, join(tmpDir, 'apps'))
+
+			watcher = watchWorkspaces(tmpDir, () => {})
+
+			// The parent itself is watched (that's how a swapped `apps/` is noticed), but the
+			// containment check keeps a watcher off each workspace dir resolving outside.
+			expect(watch).not.toHaveBeenCalledWith(join(tmpDir, 'apps', 'evil'), expect.anything())
+		} finally {
+			fs.rmSync(outside, { recursive: true, force: true })
+		}
+	})
+
 	it('stops firing after close', async () => {
 		const t = tracker()
 
@@ -242,5 +265,178 @@ describe('watchWorkspaces', () => {
 		await delay(700)
 
 		expect(t.count).toBe(0)
+	})
+})
+
+// Events the OS reports only sometimes (a null filename), or only in a race (a dir vanishing
+// mid-scan), are replayed by calling the listener fs.watch was given, with fake timers driving
+// the debounce. No file changes on disk, so no real event interleaves.
+describe('watchWorkspaces (replayed events)', () => {
+	let tmpDir: string
+
+	let watcher: Watcher | null = null
+
+	beforeEach(() => {
+		vi.clearAllMocks()
+
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		tmpDir = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'hlidskjalf-watch-'))
+
+		for (const name of ['web', 'docs']) {
+			fs.mkdirSync(join(tmpDir, 'packages', name), { recursive: true })
+		}
+	})
+
+	afterEach(() => {
+		watcher?.close()
+
+		watcher = null
+
+		vi.useRealTimers()
+
+		fs.rmSync(tmpDir, { recursive: true, force: true })
+	})
+
+	/** How many watchers have been placed on `dir`. */
+	const watchesOf = (dir: string) => vi.mocked(watch).mock.calls.filter(([p]) => p === dir).length
+
+	/** Deliver an event to the newest watcher on `dir`, as fs.watch would. */
+	function emit(dir: string, filename: string | null): void {
+		const call = vi.mocked(watch).mock.calls.findLast(([p]) => p === dir)
+
+		const listener = call?.[1] as ((event: string, filename: string | null) => void) | undefined
+
+		if (!listener) throw new Error(`no watcher on ${dir}`)
+
+		listener('rename', filename)
+	}
+
+	it('ignores root events for entries other than the workspace parents', () => {
+		const onChange = vi.fn()
+
+		watcher = watchWorkspaces(tmpDir, onChange)
+
+		emit(tmpDir, 'node_modules')
+
+		emit(tmpDir, 'package.json')
+
+		vi.advanceTimersByTime(1000)
+
+		expect(onChange).not.toHaveBeenCalled()
+	})
+
+	it('re-discovers and re-arms every dir when the root event has no filename', () => {
+		const onChange = vi.fn()
+
+		watcher = watchWorkspaces(tmpDir, onChange)
+
+		const web = join(tmpDir, 'packages', 'web')
+
+		expect(watchesOf(web)).toBe(1)
+
+		emit(tmpDir, null)
+
+		vi.advanceTimersByTime(300)
+
+		expect(onChange).toHaveBeenCalledTimes(1)
+
+		// Without a name the replaced dir could be any of them, so all are re-armed.
+		expect(watchesOf(join(tmpDir, 'packages'))).toBe(2)
+
+		expect(watchesOf(web)).toBe(2)
+	})
+
+	it('re-arms only the workspace dir a parent event names', () => {
+		watcher = watchWorkspaces(tmpDir, () => {})
+
+		const web = join(tmpDir, 'packages', 'web')
+
+		const docs = join(tmpDir, 'packages', 'docs')
+
+		emit(join(tmpDir, 'packages'), 'web')
+
+		expect(watchesOf(web)).toBe(2)
+
+		expect(watchesOf(docs)).toBe(1)
+
+		// A parent event with no filename re-arms every workspace dir under it.
+		emit(join(tmpDir, 'packages'), null)
+
+		expect(watchesOf(web)).toBe(3)
+
+		expect(watchesOf(docs)).toBe(2)
+	})
+
+	it('re-discovers when a workspace event has no filename', () => {
+		const onChange = vi.fn()
+
+		watcher = watchWorkspaces(tmpDir, onChange)
+
+		const web = join(tmpDir, 'packages', 'web')
+
+		emit(web, 'README.md')
+
+		vi.advanceTimersByTime(1000)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		emit(web, null)
+
+		vi.advanceTimersByTime(300)
+
+		expect(onChange).toHaveBeenCalledTimes(1)
+	})
+
+	it('absorbs a watcher error instead of throwing it', () => {
+		watcher = watchWorkspaces(tmpDir, () => {})
+
+		// Watching a missing parent throws, which the watcher catches; keep the ones it placed.
+		const watchers = vi
+			.mocked(watch)
+			.mock.results.filter((r) => r.type === 'return')
+			.map((r) => r.value as FSWatcher)
+
+		expect(watchers.length).toBeGreaterThan(0)
+
+		// An FSWatcher emits 'error' when its directory is deleted on some platforms (EPERM on
+		// Windows); an EventEmitter with no listener would rethrow it and crash the process.
+		for (const w of watchers) expect(() => w.emit('error', new Error('EPERM'))).not.toThrow()
+	})
+
+	it('ignores an event delivered after close', () => {
+		const onChange = vi.fn()
+
+		watcher = watchWorkspaces(tmpDir, onChange)
+
+		const placed = vi.mocked(watch).mock.calls.length
+
+		watcher.close()
+
+		emit(tmpDir, 'packages')
+
+		emit(join(tmpDir, 'packages'), 'web')
+
+		vi.advanceTimersByTime(1000)
+
+		expect(onChange).not.toHaveBeenCalled()
+
+		expect(vi.mocked(watch).mock.calls.length).toBe(placed)
+	})
+
+	it('skips a workspace dir that vanishes before it can be resolved', () => {
+		const web = join(tmpDir, 'packages', 'web')
+
+		vi.mocked(realpathSync).mockImplementation(((path: fs.PathLike) => {
+			if (path === web) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' })
+
+			return fs.realpathSync(path)
+		}) as typeof realpathSync)
+
+		watcher = watchWorkspaces(tmpDir, () => {})
+
+		expect(watchesOf(web)).toBe(0)
+
+		expect(watchesOf(join(tmpDir, 'packages', 'docs'))).toBe(1)
 	})
 })
