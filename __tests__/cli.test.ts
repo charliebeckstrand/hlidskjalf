@@ -80,12 +80,12 @@ describe('resolveOptions', () => {
 	it('warns about and ignores an unknown order or theme, keeping the configured one', () => {
 		const { options, warnings } = resolve(['--order=fast', '--theme=neon'], {
 			order: 'run',
-			theme: 'yggdrasil',
+			theme: 'vanaheim',
 		})
 
 		expect(options.order).toBe('run')
 
-		expect(options.theme).toBe('yggdrasil')
+		expect(options.theme).toBe('vanaheim')
 
 		expect(warnings).toHaveLength(2)
 

@@ -100,10 +100,30 @@ describe('loadConfig', () => {
 		expect(await loadConfig(tmpDir)).toEqual({ theme: 'niflheim' })
 	})
 
-	it('drops an unknown theme name', async () => {
-		write('hlidskjalf.config.ts', 'export default { theme: "midgard" }')
+	it('drops an unknown theme name with a warning', async () => {
+		write('hlidskjalf.config.ts', 'export default { theme: "yggdrasil" }')
 
 		expect(await loadConfig(tmpDir)).toEqual({})
+
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Ignoring theme'))
+	})
+
+	it('keeps custom theme colours, normalized to #RRGGBB', async () => {
+		write('hlidskjalf.config.ts', 'export default { theme: { accent: "#e11", url: "#fecdd3" } }')
+
+		expect(await loadConfig(tmpDir)).toEqual({ theme: { accent: '#EE1111', url: '#FECDD3' } })
+	})
+
+	it('drops custom theme colours that are malformed or unknown', async () => {
+		for (const theme of [
+			'{ accent: "red" }',
+			'{ success: 3 }',
+			'{ accent: "#fff", accentBright: "#000" }',
+		]) {
+			write('hlidskjalf.config.ts', `export default { theme: ${theme} }`)
+
+			expect(await loadConfig(tmpDir)).toEqual({})
+		}
 	})
 
 	it('keeps valid port entries and drops the rest', async () => {

@@ -1,5 +1,5 @@
 import type { LogRing } from './logs/index.js'
-import type { ThemeName } from './ui/index.js'
+import type { Theme } from './ui/index.js'
 
 export type WorkspaceKind = 'package' | 'app' | 'service'
 
@@ -63,7 +63,7 @@ export interface Options {
 	title: string
 	showMetrics: boolean
 	watch: boolean
-	theme: ThemeName
+	theme: Theme
 	/** Port overrides per workspace name; `false` skips the port check. From config only. */
 	ports: Readonly<Record<string, number | false>>
 }

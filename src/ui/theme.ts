@@ -3,6 +3,7 @@
  */
 
 import type { Status } from '../types.js'
+import { isPlainObject } from '../utilities.js'
 
 /** The slots every theme must fill. Consumers read these by name at render time. */
 export interface ColorPalette {
@@ -73,11 +74,11 @@ export const themes = {
 		url: '#FCBB8D',
 		...SHARED,
 	},
-	// World tree — mosses, leaf-greens, bark greys.
-	yggdrasil: {
-		accent: '#22C55E',
-		accentBright: '#73E79E',
-		url: '#73E79E',
+	// Realm of the Vanir and Freyja — blossom pinks.
+	vanaheim: {
+		accent: '#EC4899',
+		accentBright: '#F9A8D4',
+		url: '#F9A8D4',
 		...SHARED,
 	},
 } as const satisfies Record<string, ColorPalette>
@@ -86,14 +87,39 @@ export const themes = {
 export type ThemeName = keyof typeof themes
 
 /**
+ * A custom theme, as `#rgb` or `#rrggbb` hex. Every key is optional: whatever is left out
+ * keeps the default theme's colour.
+ */
+export interface ThemeOptions {
+	/** The title, panel headings and loading screen. */
+	accent?: string
+	/** Workspace URLs. Defaults to `accent` when that's set. */
+	url?: string
+	/** Running workspaces (`watching`) and the header's status dot. */
+	success?: string
+	/** `building`, `idle`, `paused` and `conflict`, plus high memory. */
+	warning?: string
+	/** `error` and `timeout`, plus very high CPU or memory. */
+	error?: string
+	/** `pending` and `stopped`. */
+	pending?: string
+}
+
+/** The keys {@link ThemeOptions} accepts. */
+const THEME_OPTION_KEYS = ['accent', 'url', 'success', 'warning', 'error', 'pending'] as const
+
+/** A preset name or a custom palette — what `--theme` and the config's `theme` resolve to. */
+export type Theme = ThemeName | ThemeOptions
+
+/**
  * Elemental aliases for the realm names: `--theme=ice` resolves to `niflheim`
- * (`fire`→`muspelheim`, `earth`→`yggdrasil`). Accepted anywhere a theme name is — both the
+ * (`fire`→`muspelheim`, `bloom`→`vanaheim`). Accepted anywhere a theme name is — both the
  * CLI flag and the persisted config flow through {@link parseTheme}.
  */
 export const THEME_ALIASES = {
 	ice: 'niflheim',
 	fire: 'muspelheim',
-	earth: 'yggdrasil',
+	bloom: 'vanaheim',
 } as const satisfies Record<string, ThemeName>
 
 /** The palette used when none is configured. */
@@ -109,6 +135,59 @@ export function parseTheme(value: unknown): ThemeName | undefined {
 	if (value in themes) return value as ThemeName
 
 	return value in THEME_ALIASES ? THEME_ALIASES[value as keyof typeof THEME_ALIASES] : undefined
+}
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+
+/** Normalize `#rgb` / `#rrggbb` to upper-case `#RRGGBB`, or `undefined` if it isn't hex. */
+function parseHex(value: unknown): string | undefined {
+	if (typeof value !== 'string' || !HEX.test(value)) return undefined
+
+	const digits = value.slice(1).toUpperCase()
+
+	return `#${digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits}`
+}
+
+/**
+ * Narrow an untrusted value to {@link ThemeOptions}: a plain object whose keys are all
+ * {@link THEME_OPTION_KEYS} with hex values. Colours come back as `#RRGGBB`. `undefined` if
+ * any colour is malformed or the object has keys it doesn't know.
+ */
+export function parseThemeOptions(value: unknown): ThemeOptions | undefined {
+	if (!isPlainObject(value)) return undefined
+
+	const options: ThemeOptions = {}
+
+	for (const [key, raw] of Object.entries(value)) {
+		if (!(THEME_OPTION_KEYS as readonly string[]).includes(key)) return undefined
+
+		const hex = parseHex(raw)
+
+		if (!hex) return undefined
+
+		options[key as keyof ThemeOptions] = hex
+	}
+
+	return options
+}
+
+/**
+ * The full palette for a preset name or custom options. Custom options start from the default
+ * theme; a custom `accent` fills both accent slots, so the colour picked is the one shown.
+ */
+export function resolvePalette(theme: Theme): ColorPalette {
+	if (typeof theme === 'string') return themes[theme]
+
+	const base = themes[DEFAULT_THEME]
+
+	const { accent, url, ...status } = theme
+
+	return {
+		...base,
+		...(accent && { accent, accentBright: accent, url: accent }),
+		...(url && { url }),
+		...status,
+	}
 }
 
 /**
@@ -142,8 +221,8 @@ function buildStatusDisplay(
 export let statusDisplay = buildStatusDisplay(colors)
 
 /** Switch the active palette. Call once at startup before rendering. */
-export function setTheme(name: ThemeName): void {
-	colors = themes[name]
+export function setTheme(theme: Theme): void {
+	colors = resolvePalette(theme)
 
 	statusDisplay = buildStatusDisplay(colors)
 }

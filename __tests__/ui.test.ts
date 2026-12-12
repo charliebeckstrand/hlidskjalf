@@ -10,6 +10,8 @@ import {
 	hyperlink,
 	memColor,
 	parseTheme,
+	parseThemeOptions,
+	resolvePalette,
 	setTheme,
 	statusDisplay,
 	THEME_ALIASES,
@@ -95,6 +97,57 @@ describe('themes', () => {
 	it('resolves elemental aliases to their canonical realm', () => {
 		for (const [alias, realm] of Object.entries(THEME_ALIASES))
 			expect(parseTheme(alias)).toBe(realm)
+	})
+
+	it('parses custom theme options and rejects anything malformed', () => {
+		expect(parseThemeOptions({})).toEqual({})
+
+		expect(parseThemeOptions({ accent: '#abc' })).toEqual({ accent: '#AABBCC' })
+
+		expect(parseThemeOptions({ url: '#fda4af', error: '#000' })).toEqual({
+			url: '#FDA4AF',
+			error: '#000000',
+		})
+
+		for (const bad of [
+			undefined,
+			'bifrost',
+			[],
+			{ accent: 'E11D48' },
+			{ accent: '#E11D4' },
+			{ accent: '#fff', url: 'blue' },
+			{ accent: '#fff', accentBright: '#000' },
+			{ success: undefined },
+		]) {
+			expect(parseThemeOptions(bad)).toBeUndefined()
+		}
+	})
+
+	it('keeps the default for every colour a custom theme leaves out', () => {
+		expect(resolvePalette({})).toEqual(themes.bifrost)
+
+		expect(resolvePalette({ error: '#000000' })).toEqual({ ...themes.bifrost, error: '#000000' })
+
+		expect(resolvePalette({ url: '#123456' })).toEqual({ ...themes.bifrost, url: '#123456' })
+	})
+
+	it('fills both accent slots from a custom accent, and url from it unless set', () => {
+		expect(resolvePalette({ accent: '#E11D48' })).toEqual({
+			...themes.bifrost,
+			accent: '#E11D48',
+			accentBright: '#E11D48',
+			url: '#E11D48',
+		})
+
+		expect(resolvePalette({ accent: '#E11D48', url: '#123456' }).url).toBe('#123456')
+	})
+
+	it('setTheme applies custom status colours to the status map', () => {
+		setTheme({ success: '#34D399' })
+
+		expect(statusDisplay.watching.color).toBe('#34D399')
+
+		expect(statusDisplay.error.color).toBe(themes.bifrost.error)
 	})
 
 	it('setTheme swaps the active palette and rebuilds the status map', () => {

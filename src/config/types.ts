@@ -1,7 +1,7 @@
 /** The user-facing config shape, shared by the public surface and the loader. */
 
 import type { SortOrder } from '../types.js'
-import type { ThemeName } from '../ui/index.js'
+import type { ThemeName, ThemeOptions } from '../ui/index.js'
 
 /**
  * User-facing configuration. Every field mirrors a CLI flag and is optional; anything
@@ -21,10 +21,13 @@ export interface Config {
 	watch?: boolean
 	/**
 	 * Colour theme. Defaults to `bifrost` (electric purples and sky blues). Accepts a realm
-	 * name (`niflheim`, `muspelheim`, `yggdrasil`) or an elemental alias (`ice`, `fire`,
-	 * `earth`). See {@link themes} for the available palettes.
+	 * name (`niflheim`, `muspelheim`, `vanaheim`), an elemental alias (`ice`, `fire`, `bloom`), or
+	 * your own hex colours; any colour you leave out keeps the default.
+	 *
+	 * @example { accent: '#FDA4AF' }
+	 * @example { accent: '#FDA4AF', url: '#FECDD3', success: '#34D399' }
 	 */
-	theme?: ThemeName
+	theme?: ThemeName | ThemeOptions
 	/**
 	 * Port per workspace name, checked before the workspace starts: while something else holds
 	 * it, the workspace waits instead of starting. Overrides the port its `dev` script or `.env`

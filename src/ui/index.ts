@@ -16,9 +16,13 @@ export {
 	colors,
 	DEFAULT_THEME,
 	parseTheme,
+	parseThemeOptions,
+	resolvePalette,
 	setTheme,
 	statusDisplay,
 	THEME_ALIASES,
+	type Theme,
 	type ThemeName,
+	type ThemeOptions,
 	themes,
 } from './theme.js'
