@@ -4,9 +4,10 @@ import type { SortOrder } from '../types.js'
 import type { ThemeName, ThemeOptions } from '../ui/index.js'
 
 /**
- * User-facing configuration. Every field mirrors a CLI flag and is optional; anything
- * omitted falls back to the CLI flag, then the built-in default. Persist these in a
- * `hlidskjalf.config.ts` file or a `hlidskjalf` key in `package.json`.
+ * User-facing configuration. Every field is optional, and anything omitted keeps its built-in
+ * default. Most fields mirror a CLI flag, which wins over the stored value; `ports` and a
+ * custom `theme` object are config-only. Persist these in a `hlidskjalf.config.ts` file or a
+ * `hlidskjalf` key in `package.json`.
  */
 export interface Config {
 	/** Include only matching workspaces. Append `...` to a name for its transitive deps. */
