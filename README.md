@@ -7,7 +7,7 @@
 
 A Terminal User Interface for visualizing Turborepo tasks, built with [Ink](https://npm.im/ink).
 
-<img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/screenshot.png" alt="Screenshot" width="513" />
+<img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="hlidskjalf dashboard in the bifrost theme" width="813" />
 
 ## Usage
 
@@ -46,6 +46,17 @@ pnpm dev
 | `niflheim` | `ice` | Ice — glacial blues, frost-white highlights. |
 | `muspelheim` | `fire` | Fire — molten oranges, ember golds. |
 | `yggdrasil` | `earth` | Earth — mosses, leaf-greens, bark greys. |
+
+<table>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="bifrost theme" /><br /><code>bifrost</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/niflheim.svg" alt="niflheim theme" /><br /><code>niflheim</code></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/muspelheim.svg" alt="muspelheim theme" /><br /><code>muspelheim</code></td>
+    <td><img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/yggdrasil.svg" alt="yggdrasil theme" /><br /><code>yggdrasil</code></td>
+  </tr>
+</table>
 
 ## Configuration
 
