@@ -1,9 +1,11 @@
 /**
- * Default spacing between frames: 20 fps. Faster than a person reads a scrolling log, and
- * slow enough that a busy screen costs a fraction of a core: each Ink frame re-measures and
- * re-tokenises every styled cell on screen, whatever changed.
+ * Default spacing between frames: 10 fps. A tailing log is the only thing that changes this
+ * often, and ten updates a second is still faster than anyone reads one; keystrokes don't
+ * wait on it, since selection and scroll are React state that renders immediately. Each Ink
+ * frame re-measures and re-tokenises every styled cell on screen, so halving the rate from
+ * 20 fps cut a busy dashboard's CPU by about a third in `pnpm soak`.
  */
-export const FRAME_INTERVAL_MS = 50
+export const FRAME_INTERVAL_MS = 100
 
 export interface FrameScheduler {
 	/**
