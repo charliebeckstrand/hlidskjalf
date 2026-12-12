@@ -47,7 +47,8 @@ export function createLogRing(capacity: number): LogRing {
 
 	let revision = 0
 
-	const clampIndex = (index: number, size: number): number =>
+	// `Array.prototype.slice` bound semantics: a negative index counts back from the end.
+	const sliceBound = (index: number, size: number): number =>
 		index < 0 ? Math.max(0, size + index) : Math.min(index, size)
 
 	return {
@@ -85,9 +86,9 @@ export function createLogRing(capacity: number): LogRing {
 		slice(start = 0, end = slots.length) {
 			const size = slots.length
 
-			const from = clampIndex(start, size)
+			const from = sliceBound(start, size)
 
-			const to = clampIndex(end, size)
+			const to = sliceBound(end, size)
 
 			const out: string[] = []
 
