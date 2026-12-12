@@ -46,10 +46,13 @@ export function useLogSearch(
 		setCurrent(undefined)
 	}
 
-	const move = (direction: 1 | -1) => {
+	// Several presses read in one chunk arrive as one input (`"nn"`), so step once per key.
+	const move = (...directions: Array<1 | -1>) => {
 		if (!log) return
 
-		const next = stepMatch(matches, current, direction)
+		let next = current
+
+		for (const direction of directions) next = stepMatch(matches, next, direction)
 
 		if (next === undefined) return
 
@@ -72,8 +75,11 @@ export function useLogSearch(
 
 	useInput(
 		(input) => {
-			if (input === 'n') move(1)
-			else if (input === 'N') move(-1)
+			// Only a run made entirely of n/N: in a run like `"/n"` the App opens the prompt and
+			// the `n` is query text.
+			if (input === '' || !/^[nN]+$/.test(input)) return
+
+			move(...Array.from(input, (char) => (char === 'n' ? 1 : -1)))
 		},
 		{ isActive: isRawModeSupported && log !== undefined && search.query !== '' && !search.editing },
 	)
