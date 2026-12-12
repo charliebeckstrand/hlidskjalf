@@ -11,6 +11,7 @@ const BINDINGS: ReadonlyArray<readonly [keys: string, action: string]> = [
 	['p', 'Pause / resume workspace'],
 	['x', 'Kill workspace'],
 	['r', 'Restart workspace'],
+	['f', 'Start despite a port conflict'],
 	['c', 'Clear logs'],
 	['PgUp/PgDn', 'Scroll logs'],
 	['Home/End', 'Jump to oldest / newest logs'],

@@ -4,6 +4,7 @@ import {
 	colors,
 	cpuColor,
 	enterAltScreen,
+	formatConflict,
 	formatCpu,
 	formatMem,
 	hyperlink,
@@ -113,6 +114,14 @@ describe('formatters', () => {
 
 		// Past one core the decimal is dropped so the figure stays within the field.
 		expect(formatCpu(1250.4)).toBe(' 1250%')
+	})
+
+	it('formats a port conflict with or without a known holder', () => {
+		expect(formatConflict({ port: 3000, holder: 'node (pid 7)' })).toBe(
+			':3000 in use by node (pid 7)',
+		)
+
+		expect(formatConflict({ port: 3000 })).toBe(':3000 in use')
 	})
 
 	it('formats memory with K/M/G units', () => {

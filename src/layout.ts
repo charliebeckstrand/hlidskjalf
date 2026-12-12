@@ -4,6 +4,7 @@
  */
 
 import type { ProcessRow } from './types.js'
+import { formatConflict } from './ui/index.js'
 
 /**
  * Smallest the name column may shrink to when the URL column takes priority, so a
@@ -29,14 +30,27 @@ export function nameColumnWidth(processes: readonly ProcessRow[], min = MIN_NAME
 }
 
 /**
- * Width the URL column wants to show every URL in full: the longest URL's length, or
- * 0 when no process has one. URLs are ASCII, so character count maps 1:1 to columns.
+ * What a row's URL column shows: the port conflict holding it back, if it's in `conflict`,
+ * otherwise its URL.
+ */
+export function rowDetail(row: ProcessRow): { url?: string; conflict?: string } {
+	if (row.status === 'conflict' && row.conflict) return { conflict: formatConflict(row.conflict) }
+
+	return { url: row.url }
+}
+
+/**
+ * Width the URL column wants to show every row's detail in full: the longest URL or conflict
+ * text, or 0 when no row has either. Both are ASCII, save a holder's command name, so
+ * character count maps 1:1 to columns.
  */
 export function urlContentWidth(processes: readonly ProcessRow[]): number {
 	let width = 0
 
 	for (const proc of processes) {
-		const length = proc.url?.length ?? 0
+		const { url, conflict } = rowDetail(proc)
+
+		const length = (conflict ?? url)?.length ?? 0
 
 		if (length > width) width = length
 	}

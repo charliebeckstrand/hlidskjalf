@@ -7,6 +7,7 @@ import {
 	MIN_LOG_PANEL_HEIGHT,
 	nameColumnWidth,
 	overallActivity,
+	rowDetail,
 	urlContentWidth,
 } from '../../layout.js'
 import type { LogView } from '../../logs/index.js'
@@ -99,7 +100,7 @@ export function Dashboard({ processes, selectedIndex, title, showMetrics = false
 					name={proc.workspace.name}
 					kind={proc.workspace.kind}
 					status={proc.status}
-					url={proc.url}
+					{...rowDetail(proc)}
 					cpu={proc.metrics?.cpu}
 					mem={proc.metrics?.mem}
 					selected={i === selectedIndex}
