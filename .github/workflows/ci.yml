@@ -49,6 +49,9 @@ jobs:
 
       - run: pnpm build
 
+      # Drives the built bin in a real pty against fixture repos, so it runs after the build.
+      - run: pnpm test:e2e
+
   # The process layer branches on Windows (cmd.exe shims, taskkill trees), so run the suite
   # there too. One Node version is enough: the Node 22/24 difference is covered on Linux.
   # Lint is skipped: Biome's verdict doesn't depend on the OS, and a CRLF checkout would

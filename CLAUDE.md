@@ -32,7 +32,7 @@ This file governs conduct, voice, workflow, and version control. For *how* code 
 
 3.3 For research spanning sources or subsystems, delegate to subagents — one task each. Require findings, not steps.
 
-3.4 Prove it works; flag anything unverified. Verify with `pnpm lint`, `pnpm typecheck`, and Vitest scoped to the change (`pnpm exec vitest related --run <files>`); run `pnpm build` when touching the entry points, `tsdown.config.ts`, or dependencies. Lefthook's pre-commit runs only Biome and `vitest related` on staged files, not the typecheck; CI runs the full gate (`lint`, `typecheck`, `test:coverage`, `build`) on Node 22 and 24.
+3.4 Prove it works; flag anything unverified. Verify with `pnpm lint`, `pnpm typecheck`, and Vitest scoped to the change (`pnpm exec vitest related --run <files>`); run `pnpm build` when touching the entry points, `tsdown.config.ts`, or dependencies, and `pnpm build && pnpm test:e2e` when touching views, key handling, or shutdown. Lefthook's pre-commit runs only Biome and `vitest related` on staged files, not the typecheck; CI runs the full gate (`lint`, `typecheck`, `test:coverage`, `build`, `test:e2e`) on Node 22 and 24.
 
 3.5 Repo conventions (CONVENTIONS.md, REFERENCE.md) always win over external guideline skills. Treat the bundled Vercel packs (react-best-practices, composition-patterns, writing-guidelines) as reference material, not as authoritative rules.
 

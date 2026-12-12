@@ -42,6 +42,8 @@ Vitest, in `__tests__/<module>.test.ts(x)` (flat, named after the module under t
 
 `pnpm test:coverage` enforces thresholds in `vitest.config.ts` (95/84/95/97 statements/branches/functions/lines) over `src/` minus views, hooks, type-only files and re-export barrels. A new non-view module should come with tests that keep those numbers.
 
+End-to-end tests live in `__e2e__/<area>.e2e.ts` and run under `vitest.e2e.config.ts` (`pnpm test:e2e`, after `pnpm build`). Each test calls `start()` from `harness.ts`, which builds a fixture repo of fake dev servers (`server.ts`), runs the built bin in a pty and mirrors it in a headless xterm; assert on `screen()` rows and on the fixture's recorded PIDs, never on raw output or sleeps. Wait for a key's effect before pressing the next: Ink reads keys that arrive together as one input. They are for what only a real terminal shows (layout, keys, signals, child cleanup); logic belongs in `__tests__/`.
+
 ## Benchmarks
 
 Hot paths (line reassembly, log parsing and buffering, metrics parsing, layout, discovery) have `tinybench` suites in `__benchmarks__/*.bench.ts`, registered in `__benchmarks__/index.ts`. Run them with `pnpm bench [suite…]`. When you change a benchmarked function, compare before and after.
