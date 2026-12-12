@@ -134,6 +134,7 @@ function buildStatusDisplay(
 		idle: { color: c.warning, label: 'idle', glyph: '○' },
 		paused: { color: c.warning, label: 'paused', glyph: '○' },
 		timeout: { color: c.error, label: 'timeout', glyph: '✖' },
+		conflict: { color: c.warning, label: 'conflict', glyph: '✖' },
 	}
 }
 

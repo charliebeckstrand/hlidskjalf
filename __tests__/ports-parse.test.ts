@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+	addressInUsePort,
 	listeningInodes,
 	parseCmdline,
 	parseLsof,
@@ -183,5 +184,27 @@ describe('parseLsof', () => {
 	it('returns undefined when nothing listens', () => {
 		expect(parseLsof('')).toBeUndefined()
 		expect(parseLsof('pnot-a-pid\n')).toBeUndefined()
+	})
+})
+
+describe('addressInUsePort', () => {
+	it.each([
+		['Error: listen EADDRINUSE: address already in use :::3000', 3000],
+		['Error: listen EADDRINUSE: address already in use 127.0.0.1:4000', 4000],
+		["  code: 'EADDRINUSE', errno: -98, syscall: 'listen', address: '::', port: 3000", 3000],
+		['error: Failed to start server. Is port 3000 in use?', 3000],
+		['12:30:45 Port 8080 is already in use', 8080],
+		['OSError: [Errno 98] Address already in use: 0.0.0.0:8000', 8000],
+	])('reads %j', (line, port) => {
+		expect(addressInUsePort(line)).toBe(port)
+	})
+
+	it.each([
+		'Port 5173 is in use, trying another one...',
+		'Local: http://localhost:3000/',
+		'the variable is in use',
+		'EADDRINUSE',
+	])('ignores %j', (line) => {
+		expect(addressInUsePort(line)).toBeUndefined()
 	})
 })

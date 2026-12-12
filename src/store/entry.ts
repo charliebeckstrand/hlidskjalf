@@ -18,6 +18,9 @@ export function createEntry(workspace: Workspace): WorkspaceEntry {
 		teardownStarted: false,
 		onClose: null,
 		pausedFrom: null,
+		seenPort: null,
+		portCheck: 0,
+		portRetryTimer: null,
 	}
 }
 
@@ -43,6 +46,21 @@ export function clearTimers(entry: WorkspaceEntry): void {
 	entry.restartTimer = clearTimer(entry.restartTimer)
 
 	entry.startupTimer = clearTimer(entry.startupTimer)
+
+	cancelPortCheck(entry)
+}
+
+/**
+ * Drop any port check in flight or scheduled, and the conflict it found. Every action that
+ * clears timers (stop, restart, kill, pause, removal, shutdown) also ends a `conflict` hold:
+ * the user took over, or the store is tearing the process down.
+ */
+export function cancelPortCheck(entry: WorkspaceEntry): void {
+	entry.portCheck += 1
+
+	entry.portRetryTimer = clearTimer(entry.portRetryTimer)
+
+	entry.process.conflict = undefined
 }
 
 /**

@@ -130,3 +130,33 @@ export function parsePsPgidCommand(output: string): { pgid?: number; command: st
 
 	return { pgid: Number.parseInt(match[1] as string, 10), command: (match[2] as string).trim() }
 }
+
+// A line reporting that a bind failed because the port is taken: Node's `EADDRINUSE`, the
+// libuv/OS "address already in use", and wording such as Bun's "Is port 3000 in use?".
+const ADDRESS_IN_USE = /EADDRINUSE|address already in use|\bport\b.*\bin use\b/i
+
+// A dev server that moves on to another port by itself (Vite's "Port 5173 is in use, trying
+// another one...") hasn't failed, so its line isn't a conflict.
+const MOVING_ON = /trying another/i
+
+// Port candidates: `port 3000`, `port: 3000`, or the `:3000` ending an address.
+const PORT_CANDIDATE = /(?:\bport\b\s*:?\s*|:)(\d{1,5})\b/gi
+
+/**
+ * The port a log line says the process failed to bind because something already holds it,
+ * or undefined if the line says no such thing. The last candidate wins, since the address
+ * ends the message after any timestamp.
+ */
+export function addressInUsePort(line: string): number | undefined {
+	if (!ADDRESS_IN_USE.test(line) || MOVING_ON.test(line)) return undefined
+
+	let port: number | undefined
+
+	for (const match of line.matchAll(PORT_CANDIDATE)) {
+		const candidate = match[1] === undefined ? undefined : parsePort(match[1])
+
+		if (candidate !== undefined) port = candidate
+	}
+
+	return port
+}

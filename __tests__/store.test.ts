@@ -98,7 +98,27 @@ const hoisted = vi.hoisted(() => {
 
 	const watchOnChange = { current: null as null | (() => void) }
 
-	return { FakeChild, spawned, psOutput, discovered, watchOnChange }
+	// Ports something holds, and who; the port check reads these instead of the real OS.
+	const busyPorts = new Set<number>()
+
+	const listeners = new Map<number, { pid: number; pgid?: number; command: string }>()
+
+	const lookups = { current: 0 }
+
+	// When set, every probe waits on it, so a test can act while a check is in flight.
+	const probeGate = { current: null as Promise<void> | null }
+
+	return {
+		FakeChild,
+		spawned,
+		psOutput,
+		discovered,
+		watchOnChange,
+		busyPorts,
+		listeners,
+		lookups,
+		probeGate,
+	}
 })
 
 vi.mock('node:child_process', () => ({
@@ -125,6 +145,26 @@ vi.mock('../src/workspaces.js', async (importOriginal) => {
 	const actual = await importOriginal<typeof import('../src/workspaces.js')>()
 
 	return { ...actual, discoverWorkspaces: () => hoisted.discovered.current }
+})
+
+// Keep the real parsers; answer the probe and listener lookup from the fixture, so no test
+// touches a real port.
+vi.mock('../src/ports/index.js', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('../src/ports/index.js')>()
+
+	return {
+		...actual,
+		isPortInUse: async (port: number) => {
+			await hoisted.probeGate.current
+
+			return hoisted.busyPorts.has(port)
+		},
+		findListener: async (port: number) => {
+			hoisted.lookups.current += 1
+
+			return hoisted.listeners.get(port)
+		},
+	}
 })
 
 // Capture the re-discovery callback so watch-mode tests can fire it without real fs events.
@@ -220,6 +260,14 @@ afterEach(async () => {
 	hoisted.psOutput.current = ''
 
 	hoisted.watchOnChange.current = null
+
+	hoisted.busyPorts.clear()
+
+	hoisted.listeners.clear()
+
+	hoisted.lookups.current = 0
+
+	hoisted.probeGate.current = null
 
 	vi.restoreAllMocks()
 })
@@ -2044,5 +2092,384 @@ describe('guards and races', () => {
 		childFor('web')?.out('still serving\n')
 
 		expect(get('web')?.status).toBe('ready')
+	})
+})
+
+describe('port conflicts', () => {
+	const WEB_3000: Workspace = { ...APP, port: 3000 }
+
+	const API: Workspace = { name: 'api', kind: 'service', deps: [] }
+
+	it('starts a workspace with no known port at once', async () => {
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		expect(spawnCount('web')).toBe(1)
+	})
+
+	it('starts a workspace once its declared port is found free', async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(get('web')?.conflict).toBeUndefined()
+	})
+
+	it('holds a workspace whose port is taken, then starts it when the port frees', async () => {
+		vi.useFakeTimers()
+
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, { pid: 4123, pgid: 4100, command: 'node /srv/old/server.js' })
+
+		store = makeStore()
+
+		await store.start()
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(spawnCount('web')).toBe(0)
+
+		expect(get('web')?.status).toBe('conflict')
+
+		expect(get('web')?.conflict).toEqual({ port: 3000, holder: 'node (pid 4123)' })
+
+		expect(logs('web').at(-1)).toBe(
+			'[hlidskjalf] port 3000 is in use by node /srv/old/server.js (pid 4123); waiting for it to free',
+		)
+
+		// Still taken on the next check: no new note, no second lookup.
+		await vi.advanceTimersByTimeAsync(2000)
+
+		expect(spawnCount('web')).toBe(0)
+
+		expect(hoisted.lookups.current).toBe(1)
+
+		expect(logs('web').filter((l) => l.includes('in use'))).toHaveLength(1)
+
+		hoisted.busyPorts.delete(3000)
+
+		await vi.advanceTimersByTimeAsync(2000)
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(get('web')?.status).toBe('building')
+
+		expect(get('web')?.conflict).toBeUndefined()
+
+		expect(logs('web')).toContain('[hlidskjalf] port 3000 is free, starting')
+	})
+
+	it('takes a config port over the declared one, and skips the check for false', async () => {
+		hoisted.discovered.current = [WEB_3000, { ...API, port: 4000 }]
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.busyPorts.add(5000)
+
+		store = makeStore({ ports: { web: false, api: 5000 } })
+
+		await store.start()
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(spawnCount('api')).toBe(0)
+
+		expect(get('api')?.conflict?.port).toBe(5000)
+	})
+
+	it('names a sibling workspace whose process group holds the port', async () => {
+		hoisted.discovered.current = [API, WEB_3000]
+
+		let release = () => {}
+
+		hoisted.probeGate.current = new Promise<void>((resolve) => {
+			release = resolve
+		})
+
+		store = makeStore()
+
+		await store.start()
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, { pid: 9999, pgid: childFor('api')?.pid, command: 'node api.js' })
+
+		release()
+
+		await flush()
+
+		expect(get('web')?.conflict).toEqual({ port: 3000, holder: 'workspace api' })
+	})
+
+	it('names a group still draining after its workspace was replaced', async () => {
+		hoisted.discovered.current = [API]
+
+		store = makeStore({ watch: true })
+
+		await store.start()
+
+		const old = childFor('api') as InstanceType<typeof hoisted.FakeChild>
+
+		// The removed workspace's child exits but holds its pipes, so its group stays owned.
+		old.deferClose = true
+
+		discover()
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, { pid: 9999, pgid: old.pid, command: 'node api.js' })
+
+		discover({ ...API, port: 3000 })
+
+		await flush()
+
+		expect(get('api')?.conflict).toEqual({ port: 3000, holder: 'exiting process' })
+
+		expect(logs('api').at(-1)).toContain('in use by a process hlidskjalf is stopping')
+
+		old.closeNow()
+	})
+
+	it('holds a workspace whose running sibling declares the same port, before either binds', async () => {
+		hoisted.discovered.current = [WEB_3000, { ...API, port: 3000 }]
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		// Both probes found the port free; whichever resolved second sees its sibling running.
+		const started = ['web', 'api'].filter((name) => spawnCount(name) === 1)
+
+		expect(started).toHaveLength(1)
+
+		const held = started[0] === 'web' ? 'api' : 'web'
+
+		expect(get(held)?.conflict).toEqual({ port: 3000, holder: `workspace ${started[0]}` })
+
+		expect(hoisted.lookups.current).toBe(0)
+	})
+
+	it('reports an unknown holder when the lookup finds no listener', async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		expect(get('web')?.conflict).toEqual({ port: 3000 })
+
+		expect(logs('web').at(-1)).toContain('in use by another process')
+	})
+
+	it("scrubs the holder's command line before showing it", async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, { pid: 7, command: '\x1b]0;pwned\x07\x1b[31mevil\x1b[0m --x' })
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		expect(get('web')?.conflict?.holder).toBe('evil (pid 7)')
+
+		expect(logs('web').at(-1)).toContain('in use by evil --x (pid 7)')
+	})
+
+	it('falls back to "process" for an empty command line', async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		hoisted.listeners.set(3000, { pid: 7, command: '' })
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		expect(get('web')?.conflict?.holder).toBe('process (pid 7)')
+	})
+
+	it('stops waiting when the user stops the held workspace', async () => {
+		vi.useFakeTimers()
+
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		store.stopProcess('web')
+
+		expect(get('web')?.status).toBe('stopped')
+
+		expect(get('web')?.conflict).toBeUndefined()
+
+		hoisted.busyPorts.delete(3000)
+
+		await vi.advanceTimersByTimeAsync(10_000)
+
+		expect(spawnCount('web')).toBe(0)
+	})
+
+	it('starts a held workspace at once on startAnyway, and ignores it otherwise', async () => {
+		hoisted.discovered.current = [WEB_3000, API]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		store.startAnyway('api')
+
+		expect(spawnCount('api')).toBe(1)
+
+		store.startAnyway('web')
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(logs('web').at(-1)).toBe('[hlidskjalf] starting anyway')
+
+		expect(get('web')?.conflict).toBeUndefined()
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+	})
+
+	it('re-checks at once on restart', async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore()
+
+		await store.start()
+
+		await flush()
+
+		hoisted.busyPorts.delete(3000)
+
+		store.restartProcess('web')
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+	})
+
+	it('checks the port a crashed process failed to bind before respawning it', async () => {
+		vi.useFakeTimers()
+
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.out('Error: listen EADDRINUSE: address already in use :::3000\n')
+
+		hoisted.busyPorts.add(3000)
+
+		childFor('web')?.exit(1)
+
+		await vi.advanceTimersByTimeAsync(1000)
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(get('web')?.status).toBe('conflict')
+
+		expect(get('web')?.conflict?.port).toBe(3000)
+	})
+
+	it('re-checks the port the process last served on after a restart', async () => {
+		store = makeStore()
+
+		await store.start()
+
+		childFor('web')?.out('Local: http://localhost:5173/\n')
+
+		hoisted.busyPorts.add(5173)
+
+		store.restartProcess('web')
+
+		await flush()
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(1)
+
+		expect(get('web')?.conflict?.port).toBe(5173)
+	})
+
+	it('drops a check that resolves after shutdown began', async () => {
+		hoisted.discovered.current = [WEB_3000]
+
+		let release = () => {}
+
+		hoisted.probeGate.current = new Promise<void>((resolve) => {
+			release = resolve
+		})
+
+		store = makeStore()
+
+		await store.start()
+
+		await store.shutdown()
+
+		release()
+
+		await flush()
+
+		expect(spawnCount('web')).toBe(0)
+	})
+
+	it('starts a held workspace whose declared port a rediscovery dropped', async () => {
+		vi.useFakeTimers()
+
+		hoisted.discovered.current = [WEB_3000]
+
+		hoisted.busyPorts.add(3000)
+
+		store = makeStore({ watch: true })
+
+		await store.start()
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		discover(APP)
+
+		await vi.advanceTimersByTimeAsync(2000)
+
+		expect(spawnCount('web')).toBe(1)
 	})
 })
