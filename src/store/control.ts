@@ -1,10 +1,18 @@
-import { supportsSuspend } from '../platform/index.js'
+import { isWindows, supportsSuspend } from '../platform/index.js'
 import { isRunning, killTree } from './children.js'
 import { beginTeardown, cancelPortCheck, clearTimers, note, withEntry } from './entry.js'
 import { markLogChanged } from './snapshot.js'
 import { spawnWorkspace } from './spawn.js'
 import { setStatus } from './status.js'
 import type { StoreContext } from './types.js'
+
+/**
+ * How a teardown is delivered, for the log note: the signal on POSIX; on Windows every stop is
+ * a forced `taskkill`, and naming a signal that was never sent would mislead.
+ */
+function via(signal: 'SIGTERM' | 'SIGKILL'): string {
+	return isWindows() ? 'taskkill' : signal
+}
 
 export function stopProcess(ctx: StoreContext, name: string): void {
 	if (ctx.stopping) return
@@ -26,7 +34,7 @@ export function stopProcess(ctx: StoreContext, name: string): void {
 		})
 
 		if (wasLive) {
-			note(entry, 'stopping (SIGTERM)...')
+			note(entry, `stopping (${via('SIGTERM')})...`)
 
 			markLogChanged(ctx)
 		}
@@ -59,7 +67,7 @@ export function restartProcess(ctx: StoreContext, name: string): void {
 		beginTeardown(entry, doRestart)
 
 		if (wasLive) {
-			note(entry, 'stopping for restart (SIGTERM)...')
+			note(entry, `stopping for restart (${via('SIGTERM')})...`)
 
 			markLogChanged(ctx)
 		}
@@ -140,7 +148,7 @@ export function killProcess(ctx: StoreContext, name: string): void {
 		)
 
 		if (wasLive) {
-			note(entry, 'killing (SIGKILL)...')
+			note(entry, `killing (${via('SIGKILL')})...`)
 
 			markLogChanged(ctx)
 		}
