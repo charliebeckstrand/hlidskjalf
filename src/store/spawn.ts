@@ -8,6 +8,7 @@ import {
 	ERROR_RECOVERY_MS,
 	MAX_BUFFER_SIZE,
 	MAX_LINE_LENGTH,
+	MAX_LOG_LINE_LENGTH,
 	MAX_RESTART_RETRIES,
 	RESTART_DELAY_MS,
 	STARTUP_TIMEOUT_MS,
@@ -168,7 +169,8 @@ function handleLine(ctx: StoreContext, name: string, raw: string): void {
 
 	const { process: proc } = entry
 
-	proc.logs.push(sanitizeForDisplay(line))
+	// Sanitized after the cut, so an escape sequence the cut splits is dropped, not left open.
+	proc.logs.push(sanitizeForDisplay(truncate(line, MAX_LOG_LINE_LENGTH)))
 
 	entry.lastOutputAt = now
 
