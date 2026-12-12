@@ -1,6 +1,7 @@
-import { useInput, useStdin } from 'ink'
+import { useInput } from 'ink'
 import { useState } from 'react'
 import { reconcileScroll, visibleLogRange } from '../logs/index.js'
+import { useRawModeSupported } from './use-raw-mode-supported.js'
 
 export interface LogScroll {
 	/** Inclusive start index into the log buffer. */
@@ -67,12 +68,9 @@ export function useLogScroll(
 	// visibleLogRange owns the bound formula; reuse the value it returns rather than recomputing it.
 	const { start, end, maxScroll } = visibleLogRange(size, height, scroll)
 
-	const { isRawModeSupported } = useStdin()
+	const isRawModeSupported = useRawModeSupported()
 
-	// Non-TTY stdin (piped/CI) can't enter raw mode; activating any key handler there would
-	// throw at mount, so the panel stays read-only. Support is `stdin.isTTY`, undefined rather
-	// than false when redirected, so compare explicitly.
-	const active = enabled && isRawModeSupported === true
+	const active = enabled && isRawModeSupported
 
 	// Ink wraps this handler in useEffectEvent, so it always reads the latest committed bound —
 	// no ref needed to dodge a stale one.

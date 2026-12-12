@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearTimers, createEntry, note, withEntry } from '../src/store/entry.js'
 import type { StoreContext, WorkspaceEntry } from '../src/store/types.js'
-import { createUnrefTimer } from '../src/store/utilities.js'
+import { createUnrefTimer } from '../src/timers.js'
 import type { Workspace } from '../src/types.js'
 
 const WS: Workspace = { name: 'web', kind: 'app', deps: [] }
@@ -17,7 +17,7 @@ describe('createEntry', () => {
 
 		expect(entry.process.status).toBe('pending')
 
-		expect(entry.process.logs.toArray()).toEqual([])
+		expect(entry.process.logs.slice()).toEqual([])
 
 		expect(entry.child).toBeNull()
 
@@ -35,7 +35,7 @@ describe('note', () => {
 
 		note(entry, 'stopping (SIGTERM)...')
 
-		expect(entry.process.logs.toArray()).toEqual(['[hlidskjalf] stopping (SIGTERM)...'])
+		expect(entry.process.logs.slice()).toEqual(['[hlidskjalf] stopping (SIGTERM)...'])
 	})
 })
 

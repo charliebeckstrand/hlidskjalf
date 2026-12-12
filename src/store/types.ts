@@ -64,9 +64,9 @@ export interface Store {
 
 /**
  * Shared mutable state behind a {@link Store}. Each concern module (lifecycle, spawn,
- * control, recovery, watch, …) operates over this context rather than a class instance,
- * splitting the store across small files while keeping one source of truth they all
- * read and mutate.
+ * control, reconcile, status, snapshot) operates over this context rather than a class
+ * instance, splitting the store across small files while keeping one source of truth they
+ * all read and mutate.
  */
 export interface StoreContext {
 	entries: Map<string, WorkspaceEntry>

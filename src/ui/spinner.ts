@@ -1,4 +1,4 @@
-import { every } from './timers.js'
+import { every } from '../timers.js'
 
 /** Braille "dots" spinner frames, as in cli-spinners' `dots`. */
 export const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const

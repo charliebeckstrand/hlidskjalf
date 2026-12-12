@@ -1,5 +1,6 @@
 import { existsSync, type FSWatcher, readdirSync, realpathSync, watch } from 'node:fs'
 import { join, resolve, sep } from 'node:path'
+import { clearTimer, createUnrefTimer } from './timers.js'
 
 /** Parent directories Turborepo workspaces live under. */
 const WORKSPACE_DIRS = ['packages', 'apps', 'services']
@@ -47,15 +48,13 @@ export function watchWorkspaces(root: string, onChange: () => void): Watcher {
 	const schedule = () => {
 		if (closed) return
 
-		if (timer) clearTimeout(timer)
+		clearTimer(timer)
 
-		timer = setTimeout(() => {
+		timer = createUnrefTimer(DEBOUNCE_MS, () => {
 			timer = null
 
 			onChange()
-		}, DEBOUNCE_MS)
-
-		timer.unref()
+		})
 	}
 
 	/** Close and forget the watcher at `path` in `watchers`, if any. */
@@ -181,7 +180,7 @@ export function watchWorkspaces(root: string, onChange: () => void): Watcher {
 		close() {
 			closed = true
 
-			if (timer) clearTimeout(timer)
+			timer = clearTimer(timer)
 
 			rootWatcher?.close()
 

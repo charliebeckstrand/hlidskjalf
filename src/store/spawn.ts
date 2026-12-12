@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { StringDecoder } from 'node:string_decoder'
 import { parseLine, sanitizeForDisplay, stripAnsi } from '../logs/index.js'
+import { clearTimer, createUnrefTimer } from '../timers.js'
 import type { Workspace } from '../types.js'
 import { truncate } from '../utilities.js'
 import { isRunning } from './children.js'
@@ -19,7 +20,6 @@ import { createLineBuffer } from './lines.js'
 import { markChanged, markLogChanged } from './snapshot.js'
 import { setStatus } from './status.js'
 import type { StoreContext, WorkspaceEntry } from './types.js'
-import { clearTimer, createUnrefTimer } from './utilities.js'
 
 /**
  * A child the live entry has already replaced — the workspace was removed and re-added under

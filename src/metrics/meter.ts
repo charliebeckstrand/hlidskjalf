@@ -7,6 +7,7 @@
 import { execFile, execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
+import { clearTimer, createUnrefTimer } from '../timers.js'
 import type { Metrics } from '../types.js'
 import {
 	collectDescendants,
@@ -337,18 +338,16 @@ export function createMeter(deps: MeterDeps): Meter {
 	}
 
 	const schedule = (delay: number): void => {
-		if (timer) clearTimeout(timer)
+		clearTimer(timer)
 
-		timer = setTimeout(() => {
+		timer = createUnrefTimer(delay, () => {
 			timer = null
 
 			// Re-arm only once the sample settles, so a slow ps can't stack overlapping polls.
 			void collect().finally(() => {
 				if (!stopped) schedule(METRICS_INTERVAL_MS)
 			})
-		}, delay)
-
-		timer.unref()
+		})
 	}
 
 	// Seed per-PID baselines (this first sample reports 0% CPU) and arm the poll.
@@ -370,11 +369,7 @@ export function createMeter(deps: MeterDeps): Meter {
 		stop() {
 			stopped = true
 
-			if (timer) {
-				clearTimeout(timer)
-
-				timer = null
-			}
+			timer = clearTimer(timer)
 		},
 	}
 }

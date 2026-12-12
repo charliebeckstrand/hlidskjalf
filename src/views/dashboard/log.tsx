@@ -5,8 +5,10 @@ import { logRowKeys } from '../../logs/index.js'
 import { colors } from '../../ui/index.js'
 import { Panel } from '../primitives/index.js'
 
-/** Element-wise compare of two visible windows. The slices hold the same string instances
- * across renders, so an unchanged window compares as a cheap run of reference checks. */
+/**
+ * Element-wise compare of two visible windows. The slices hold the same string instances
+ * across renders, so an unchanged window compares as a cheap run of reference checks.
+ */
 function sameLines(a: string[], b: string[]): boolean {
 	if (a.length !== b.length) return false
 
@@ -16,11 +18,12 @@ function sameLines(a: string[], b: string[]): boolean {
 }
 
 /**
- * The log scrollback. Presentational — it takes the already-sliced visible lines rather
- * than the process, and is memoized on that content: output from a process other than the
- * selected one re-renders the dashboard but leaves this window's lines untouched, so the
- * panel skips rebuilding its rows. Custom compare because the slice is a fresh array each
- * render; its element strings are stable, so the comparison short-circuits to pointer checks.
+ * The log scrollback. Presentational: it takes the already-sliced visible lines rather
+ * than the process, and is memoized on that content. A row change (status, URL, metrics) or
+ * a resize re-renders the dashboard and the {@link ./log-panel.tsx | LogPanel} above this,
+ * which re-slices the same window; the memo then skips rebuilding its rows. Custom compare
+ * because the slice is a fresh array each render; its element strings are stable, so the
+ * comparison short-circuits to pointer checks.
  */
 export const Log = memo(
 	function Log({

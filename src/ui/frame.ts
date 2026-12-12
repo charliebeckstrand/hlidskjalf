@@ -1,3 +1,5 @@
+import { clearTimer, createUnrefTimer } from '../timers.js'
+
 /**
  * Default spacing between frames: 10 fps. A tailing log is the only thing that changes this
  * often, and ten updates a second is still faster than anyone reads one; keystrokes don't
@@ -48,9 +50,7 @@ export function createFrameScheduler(intervalMs = FRAME_INTERVAL_MS): FrameSched
 		request() {
 			if (stopped || timer) return
 
-			timer = setTimeout(fire, Math.max(0, intervalMs - (Date.now() - lastFrameAt)))
-
-			timer.unref()
+			timer = createUnrefTimer(Math.max(0, intervalMs - (Date.now() - lastFrameAt)), fire)
 		},
 		subscribe(listener) {
 			listeners.add(listener)
@@ -62,9 +62,7 @@ export function createFrameScheduler(intervalMs = FRAME_INTERVAL_MS): FrameSched
 		stop() {
 			stopped = true
 
-			if (timer) clearTimeout(timer)
-
-			timer = null
+			timer = clearTimer(timer)
 		},
 	}
 }

@@ -12,8 +12,9 @@ interface HeaderProps {
 
 /**
  * Top bar shared by every screen: status dot, title, and (space permitting) key hints.
- * Memoized on its all-primitive props so a dashboard re-render driven by log output — which
- * leaves title/activity/columns untouched — doesn't re-render the bordered header subtree.
+ * Memoized on its all-primitive props so a dashboard re-render for a metrics tick or a
+ * selection move, which rarely changes title, activity or columns, skips the bordered
+ * header subtree.
  */
 export const Header = memo(function Header({
 	title,

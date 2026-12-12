@@ -28,12 +28,10 @@ export interface LogRing {
 	 * held line. Out-of-range bounds are clamped, like `Array.prototype.slice`.
 	 */
 	slice(start?: number, end?: number): string[]
-	/** The held lines, oldest first. */
-	toArray(): string[]
 }
 
 /** A read-only view of a ring, for code that displays a log but must not write to it. */
-export type LogView = Pick<LogRing, 'size' | 'total' | 'revision' | 'slice' | 'toArray'>
+export type LogView = Pick<LogRing, 'size' | 'total' | 'revision' | 'slice'>
 
 export function createLogRing(capacity: number): LogRing {
 	if (!Number.isInteger(capacity) || capacity < 1) {
@@ -49,10 +47,11 @@ export function createLogRing(capacity: number): LogRing {
 
 	let revision = 0
 
-	const clampIndex = (index: number, size: number): number =>
+	// `Array.prototype.slice` bound semantics: a negative index counts back from the end.
+	const sliceBound = (index: number, size: number): number =>
 		index < 0 ? Math.max(0, size + index) : Math.min(index, size)
 
-	const ring: LogRing = {
+	return {
 		get size() {
 			return slots.length
 		},
@@ -87,9 +86,9 @@ export function createLogRing(capacity: number): LogRing {
 		slice(start = 0, end = slots.length) {
 			const size = slots.length
 
-			const from = clampIndex(start, size)
+			const from = sliceBound(start, size)
 
-			const to = clampIndex(end, size)
+			const to = sliceBound(end, size)
 
 			const out: string[] = []
 
@@ -97,10 +96,5 @@ export function createLogRing(capacity: number): LogRing {
 
 			return out
 		},
-		toArray() {
-			return ring.slice()
-		},
 	}
-
-	return ring
 }

@@ -28,8 +28,9 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |
-| `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, the frame scheduler that paces renders, unref'd interval helper. No Ink/React. |
-| `hooks/` | Ink-bound React hooks: log scroll, terminal size, spinner frame. |
+| `timers.ts` | Unref'd timer primitives: `createUnrefTimer`, `clearTimer`, `every`. |
+| `ui/` | Themes and status glyphs, value formatters, terminal escapes (OSC 8 links, alternate screen), the shared spinner clock, the frame scheduler that paces renders. No Ink/React. |
+| `hooks/` | Ink-bound React hooks: log scroll, terminal size, spinner frame, raw-mode support. |
 | `views/primitives/` | `Cell`, `Panel`, `Spinner`, `StatusGlyph`. |
 | `views/chrome/` | `Header`, `Help`, `Loading`. |
 | `views/dashboard/` | Process table (`process.tsx`), log panel (`log-panel.tsx` subscribes to the selected ring, `log.tsx` draws it), and the composed `Dashboard`. |
@@ -53,7 +54,6 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `discovery.ts` | Filtered discovery and display sort for the context. |
 | `env.ts` | Environment allowlist for spawned children. |
 | `constants.ts` | Timeouts, retry limits, buffer and line caps. |
-| `utilities.ts` | `createUnrefTimer`, `clearTimer`. |
 
 ## Status model
 
