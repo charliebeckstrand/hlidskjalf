@@ -61,7 +61,8 @@ pnpm dev
 ### Custom theme
 
 Set `theme` to your own hex colours in the [config](#configuration). Every key is optional;
-anything you leave out keeps its `bifrost` default:
+anything you leave out keeps its `bifrost` default. A key that isn't listed below, or whose
+value isn't a `#rgb` or `#rrggbb` colour, is ignored with a warning and the rest still apply:
 
 ```ts
 export default defineConfig({
