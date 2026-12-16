@@ -9,6 +9,13 @@ A Terminal User Interface for visualizing Turborepo tasks, built with [Ink](http
 
 <img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="hlidskjalf dashboard in the bifrost theme" width="813" />
 
+## Requirements
+
+- Node.js 22.18 or later.
+- [pnpm](https://pnpm.io): hlidskjalf starts each workspace with `pnpm --filter <name> run dev`,
+  so the monorepo must be a pnpm workspace and `pnpm` must be on your `PATH`. npm, Yarn and
+  Bun workspaces aren't supported.
+
 ## Usage
 
 Add to your root `package.json`:

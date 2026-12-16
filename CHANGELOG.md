@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The package no longer ships an empty `dist/index.d.ts` for the bin.
+- The README now says pnpm is required.
 
 ## [0.5.0]
 
