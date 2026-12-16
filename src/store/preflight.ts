@@ -14,7 +14,7 @@ import type { StoreContext, WorkspaceEntry } from './types.js'
  * script or dotenv files pin, else the one it reported earlier this session. Undefined when
  * none is known, or config opts the workspace out with `false`.
  */
-export function resolvePort(ctx: StoreContext, entry: WorkspaceEntry): number | undefined {
+function resolvePort(ctx: StoreContext, entry: WorkspaceEntry): number | undefined {
 	const { workspace } = entry.process
 
 	const override = ctx.ports[workspace.name]
