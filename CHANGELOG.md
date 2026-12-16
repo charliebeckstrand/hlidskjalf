@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   now ignored on its own, with a warning naming the key, instead of the whole theme falling
   back to `bifrost`.
 
+### Fixed
+
+- The package no longer ships an empty `dist/index.d.ts` for the bin.
+
 ## [0.5.0]
 
 0.5.0 catches port conflicts before a dev server crashes on them, runs on Windows, searches
