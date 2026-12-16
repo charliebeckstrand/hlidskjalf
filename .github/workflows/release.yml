@@ -54,11 +54,15 @@ jobs:
       - if: steps.version.outputs.publish == 'true'
         run: pnpm install --frozen-lockfile
 
+      # Re-run CI's gate here rather than trusting main's last CI run.
+      - if: steps.version.outputs.publish == 'true'
+        run: pnpm lint
+
       - if: steps.version.outputs.publish == 'true'
         run: pnpm typecheck
 
       - if: steps.version.outputs.publish == 'true'
-        run: pnpm test
+        run: pnpm test:coverage
 
       - if: steps.version.outputs.publish == 'true'
         run: pnpm build
