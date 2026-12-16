@@ -26,7 +26,7 @@ Map of the source tree and its boundaries. Each directory's `index.ts` doc comme
 | `logs/` | Line parsing (status/URL detection, ANSI stripping, sanitizing), the fixed-capacity scrollback ring (`ring.ts`), viewport maths, stable row keys, log search (query matching, highlight runs and the incremental match index in `search.ts`). |
 | `platform/` | OS differences in launching and killing process trees: `cmd.exe` invocation of `.cmd` shims and `taskkill /T` on Windows, process groups and negative-pid signals on POSIX, suspend support. |
 | `metrics/` | Per-core CPU and RSS sampling: `/proc` walk on Linux, `ps` on macOS, one long-lived PowerShell session reading `Win32_Process` on Windows (`windows.ts`); pure parsers plus the poll loop (`createMeter`). |
-| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS, none yet on Windows; the one per-OS seam in `owner.ts`). |
+| `ports/` | Port conflict detection: the port a workspace declares (`dev` script flags, dotenv `PORT`), a loopback connect probe, and listener lookup (`/proc` on Linux, `lsof` on macOS, `netstat` and `tasklist` on Windows; the one per-OS seam in `owner.ts`). |
 | `health/` | HTTP reachability probe and the heartbeat sweep that flips quiet-but-unreachable servers to `idle` and back. |
 | `layout.ts` | Pure column-width maths for the dashboard. |
 | `utilities.ts` | Domain-free primitives (`clamp`, `clampIndex`, `truncate`, `isPlainObject`). |

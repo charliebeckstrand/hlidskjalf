@@ -149,8 +149,9 @@ A workspace's port comes from, in order:
    session, so restarts and crash respawns are checked too.
 
 A workspace with no known port starts at once, as before. The holder is looked
-up through `/proc` on Linux and `lsof` on macOS. Elsewhere the conflict is
-shown without a holder.
+up through `/proc` on Linux, `lsof` on macOS, and `netstat` and `tasklist` on
+Windows, where it is named by program (`node.exe`) rather than full command line.
+Elsewhere the conflict is shown without a holder.
 
 ## Controls
 

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { findListener } from '../src/ports/owner.js'
 
-// The non-Linux paths, driven by canned `lsof`/`ps` output: CI runs on Linux, where the real
+// The non-Linux paths, driven by canned `lsof`/`ps`/`netstat`/`tasklist` output: CI runs on Linux, where the real
 // lookup reads /proc instead (ports-owner.test.ts).
 const exec = {
 	lsof: '',
 	ps: '',
+	netstat: '',
+	tasklist: '',
 	calls: [] as string[][],
 }
 
@@ -20,6 +22,8 @@ vi.mock('node:child_process', () => ({
 
 		if (file === 'lsof') cb(exec.lsof ? null : new Error('exit 1'), exec.lsof)
 		else if (file === 'ps') cb(null, exec.ps)
+		else if (file.endsWith('\\NETSTAT.EXE')) cb(null, exec.netstat)
+		else if (file.endsWith('\\tasklist.exe')) cb(null, exec.tasklist)
 		else cb(new Error(`unexpected execFile: ${file}`), '')
 	},
 }))
@@ -66,6 +70,10 @@ beforeEach(() => {
 
 	exec.ps = ''
 
+	exec.netstat = ''
+
+	exec.tasklist = ''
+
 	exec.calls = []
 
 	proc.files.clear()
@@ -77,6 +85,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	setPlatform(realPlatform)
+
+	vi.unstubAllEnvs()
 })
 
 describe('findListener on macOS', () => {
@@ -179,9 +189,45 @@ describe('findListener on Linux', () => {
 	})
 })
 
+describe('findListener on Windows', () => {
+	beforeEach(() => setPlatform('win32'))
+
+	it('asks netstat for the listener and tasklist for its image, both from System32', async () => {
+		vi.stubEnv('SystemRoot', 'C:\\Windows')
+
+		exec.netstat = [
+			'  Proto  Local Address          Foreign Address        State           PID',
+			'  TCP    0.0.0.0:3000           0.0.0.0:0              LISTENING       4123',
+		].join('\r\n')
+
+		exec.tasklist = '"node.exe","4123","Console","1","45,000 K"\r\n'
+
+		expect(await findListener(3000)).toEqual({ pid: 4123, command: 'node.exe' })
+
+		expect(exec.calls).toEqual([
+			['C:\\Windows\\System32\\NETSTAT.EXE', '-ano'],
+			['C:\\Windows\\System32\\tasklist.exe', '/FI', 'PID eq 4123', '/FO', 'CSV', '/NH'],
+		])
+	})
+
+	it('keeps the pid when tasklist cannot name the process', async () => {
+		exec.netstat = '  TCP    0.0.0.0:3000           0.0.0.0:0              LISTENING       4\r\n'
+
+		exec.tasklist = 'INFO: No tasks are running which match the specified criteria.\r\n'
+
+		expect(await findListener(3000)).toEqual({ pid: 4, command: '' })
+	})
+
+	it('returns undefined without running tasklist when nothing listens', async () => {
+		expect(await findListener(3000)).toBeUndefined()
+
+		expect(exec.calls).toHaveLength(1)
+	})
+})
+
 describe('findListener elsewhere', () => {
-	it('has no lookup on Windows yet', async () => {
-		setPlatform('win32')
+	it('has no lookup on other platforms', async () => {
+		setPlatform('freebsd')
 
 		expect(await findListener(3000)).toBeUndefined()
 

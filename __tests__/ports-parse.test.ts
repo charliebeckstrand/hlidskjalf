@@ -4,9 +4,11 @@ import {
 	listeningInodes,
 	parseCmdline,
 	parseLsof,
+	parseNetstatListener,
 	parsePort,
 	parsePsPgidCommand,
 	parseStatPgid,
+	parseTasklistImage,
 	portFromEnv,
 	portFromScript,
 	socketInode,
@@ -184,6 +186,55 @@ describe('parseLsof', () => {
 	it('returns undefined when nothing listens', () => {
 		expect(parseLsof('')).toBeUndefined()
 		expect(parseLsof('pnot-a-pid\n')).toBeUndefined()
+	})
+})
+
+describe('parseNetstatListener', () => {
+	const NETSTAT = [
+		'',
+		'Active Connections',
+		'',
+		'  Proto  Local Address          Foreign Address        State           PID',
+		'  TCP    0.0.0.0:135            0.0.0.0:0              LISTENING       1012',
+		'  TCP    127.0.0.1:3000         127.0.0.1:52144        ESTABLISHED     7777',
+		'  TCP    127.0.0.1:52144        127.0.0.1:3000         ESTABLISHED     8888',
+		'  TCP    [::1]:3000             [::]:0                 LISTENING       4123',
+		'  TCP    0.0.0.0:30000          0.0.0.0:0              LISTENING       5555',
+		'  UDP    0.0.0.0:3000           *:*                                    6666',
+	].join('\r\n')
+
+	it('finds the listening pid, ignoring connections and UDP on the same port', () => {
+		expect(parseNetstatListener(NETSTAT, 3000)).toBe(4123)
+	})
+
+	it('matches the port exactly, not by prefix', () => {
+		expect(parseNetstatListener(NETSTAT, 30000)).toBe(5555)
+
+		expect(parseNetstatListener(NETSTAT, 300)).toBeUndefined()
+	})
+
+	it('recognizes a listener by its foreign address, whatever the state is called', () => {
+		const german = '  TCP    0.0.0.0:3000           0.0.0.0:0              ABHÖREN         4123'
+
+		expect(parseNetstatListener(german, 3000)).toBe(4123)
+	})
+
+	it('returns undefined when nothing listens', () => {
+		expect(parseNetstatListener('', 3000)).toBeUndefined()
+
+		expect(parseNetstatListener(NETSTAT, 4000)).toBeUndefined()
+	})
+})
+
+describe('parseTasklistImage', () => {
+	it('reads the image name from the CSV row', () => {
+		expect(parseTasklistImage('"node.exe","4123","Console","1","45,000 K"\r\n')).toBe('node.exe')
+	})
+
+	it('is empty when tasklist finds no such process', () => {
+		expect(
+			parseTasklistImage('INFO: No tasks are running which match the specified criteria.\r\n'),
+		).toBe('')
 	})
 })
 
