@@ -1,16 +1,19 @@
 import { execFile } from 'node:child_process'
 import { readdir, readFile, readlink } from 'node:fs/promises'
+import { system32 } from '../platform/index.js'
 import {
 	type Listener,
 	listeningInodes,
 	parseCmdline,
 	parseLsof,
+	parseNetstatListener,
 	parsePsPgidCommand,
 	parseStatPgid,
+	parseTasklistImage,
 	socketInode,
 } from './parse.js'
 
-/** Hard cap on each `lsof`/`ps` call, so a wedged process table can't stall a preflight. */
+/** Hard cap on each `lsof`/`ps`/`netstat`/`tasklist` call, so a wedged process table can't stall a preflight. */
 const EXEC_TIMEOUT_MS = 3_000
 
 function run(file: string, args: string[]): Promise<string> {
@@ -109,15 +112,35 @@ async function findListenerLsof(port: number): Promise<Listener | undefined> {
 }
 
 /**
+ * Windows: `netstat -ano` for the pid, then `tasklist` for its image name. Both resolve from
+ * System32 rather than `PATH`. Windows has no process groups, so `pgid` stays undefined and
+ * the holder is named by image (`node.exe`) rather than full command line, which only WMI
+ * exposes and which costs a PowerShell start-up to read.
+ */
+async function findListenerNetstat(port: number): Promise<Listener | undefined> {
+	const pid = parseNetstatListener(await run(`${system32()}\\NETSTAT.EXE`, ['-ano']), port)
+
+	if (pid === undefined) return undefined
+
+	const image = parseTasklistImage(
+		await run(`${system32()}\\tasklist.exe`, ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']),
+	)
+
+	return { pid, command: image }
+}
+
+/**
  * The process listening on TCP `port`, or undefined when there is none or the OS won't say.
- * The single platform seam for listener lookup: Linux reads `/proc`, macOS asks `lsof`, and
- * other platforms (Windows included) have no lookup yet. Never throws.
+ * The single platform seam for listener lookup: Linux reads `/proc`, macOS asks `lsof`,
+ * Windows asks `netstat`, and anything else has no lookup. Never throws.
  */
 export async function findListener(port: number): Promise<Listener | undefined> {
 	try {
 		if (process.platform === 'linux') return await findListenerLinux(port)
 
 		if (process.platform === 'darwin') return await findListenerLsof(port)
+
+		if (process.platform === 'win32') return await findListenerNetstat(port)
 
 		return undefined
 	} catch {

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Port conflicts name the holder on Windows.** A workspace waiting in `conflict` now shows
+  which program holds its port, such as `:3000 in use by node.exe (pid 4123)`, as it already
+  did on Linux and macOS.
+
 ### Changed
 
 - **A custom theme with one bad colour keeps the rest.** An unknown key or a non-hex value is

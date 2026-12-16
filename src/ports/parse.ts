@@ -131,6 +131,40 @@ export function parsePsPgidCommand(output: string): { pgid?: number; command: st
 	return { pgid: Number.parseInt(match[1] as string, 10), command: (match[2] as string).trim() }
 }
 
+/**
+ * The pid listening on TCP `port` in `netstat -ano` output, or undefined. Rows read
+ * `Proto  Local Address  Foreign Address  State  PID`. The State column is localized
+ * (`LISTENING`, `ABHÖREN`, …), so a listener is recognized instead by its unbound foreign
+ * address (`0.0.0.0:0` or `[::]:0`), which only a listening TCP socket has. UDP rows carry no
+ * state and are skipped by protocol.
+ */
+export function parseNetstatListener(output: string, port: number): number | undefined {
+	for (const line of output.split('\n')) {
+		const fields = line.trim().split(/\s+/)
+
+		if (fields.length !== 5 || fields[0]?.toUpperCase() !== 'TCP') continue
+
+		const [, local, foreign, , pid] = fields as [string, string, string, string, string]
+
+		if (foreign !== '0.0.0.0:0' && foreign !== '[::]:0') continue
+
+		if (local.slice(local.lastIndexOf(':') + 1) !== String(port) || !/^\d+$/.test(pid)) continue
+
+		return Number.parseInt(pid, 10)
+	}
+
+	return undefined
+}
+
+/**
+ * The image name in `tasklist /FO CSV /NH` output (`"node.exe","4123","Console",…`), or an
+ * empty string when there is no such row: with no match, `tasklist` prints a localized
+ * `INFO:` line instead of CSV.
+ */
+export function parseTasklistImage(output: string): string {
+	return /^"([^"]*)","\d+"/m.exec(output.trim())?.[1] ?? ''
+}
+
 // A line reporting that a bind failed because the port is taken: Node's `EADDRINUSE`, the
 // libuv/OS "address already in use", and wording such as Bun's "Is port 3000 in use?".
 const ADDRESS_IN_USE = /EADDRINUSE|address already in use|\bport\b.*\bin use\b/i

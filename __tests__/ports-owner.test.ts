@@ -24,30 +24,28 @@ function listen(): Promise<number> {
 	})
 }
 
-// Against the real OS: this test process is the listener. Linux reads /proc, macOS runs lsof.
-describe.runIf(process.platform === 'linux' || process.platform === 'darwin')(
-	'findListener',
-	() => {
-		it('finds this process listening on a port', async () => {
-			const port = await listen()
+// Against the real OS: this test process is the listener. Linux reads /proc, macOS runs lsof,
+// Windows runs netstat and tasklist, and reports no process group.
+describe.runIf(['linux', 'darwin', 'win32'].includes(process.platform))('findListener', () => {
+	it('finds this process listening on a port', async () => {
+		const port = await listen()
 
-			const listener = await findListener(port)
+		const listener = await findListener(port)
 
-			expect(listener?.pid).toBe(process.pid)
+		expect(listener?.pid).toBe(process.pid)
 
-			expect(listener?.pgid).toBeTypeOf('number')
+		expect(listener?.pgid).toBeTypeOf(process.platform === 'win32' ? 'undefined' : 'number')
 
-			expect(listener?.command).toContain('node')
-		})
+		expect(listener?.command).toContain('node')
+	})
 
-		it('returns undefined for a port nothing listens on', async () => {
-			const port = await listen()
+	it('returns undefined for a port nothing listens on', async () => {
+		const port = await listen()
 
-			await new Promise<void>((resolve) => server?.close(() => resolve()))
+		await new Promise<void>((resolve) => server?.close(() => resolve()))
 
-			server = undefined
+		server = undefined
 
-			expect(await findListener(port)).toBeUndefined()
-		})
-	},
-)
+		expect(await findListener(port)).toBeUndefined()
+	})
+})
