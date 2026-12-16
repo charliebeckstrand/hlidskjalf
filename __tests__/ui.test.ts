@@ -99,28 +99,34 @@ describe('themes', () => {
 			expect(parseTheme(alias)).toBe(realm)
 	})
 
-	it('parses custom theme options and rejects anything malformed', () => {
-		expect(parseThemeOptions({})).toEqual({})
+	it('parses custom theme options key by key', () => {
+		expect(parseThemeOptions({})).toEqual({ options: {}, invalid: [] })
 
-		expect(parseThemeOptions({ accent: '#abc' })).toEqual({ accent: '#AABBCC' })
-
-		expect(parseThemeOptions({ url: '#fda4af', error: '#000' })).toEqual({
-			url: '#FDA4AF',
-			error: '#000000',
+		expect(parseThemeOptions({ accent: '#abc' })).toEqual({
+			options: { accent: '#AABBCC' },
+			invalid: [],
 		})
 
-		for (const bad of [
-			undefined,
-			'bifrost',
-			[],
-			{ accent: 'E11D48' },
-			{ accent: '#E11D4' },
-			{ accent: '#fff', url: 'blue' },
-			{ accent: '#fff', accentBright: '#000' },
-			{ success: undefined },
-		]) {
-			expect(parseThemeOptions(bad)).toBeUndefined()
-		}
+		expect(parseThemeOptions({ url: '#fda4af', error: '#000' })).toEqual({
+			options: { url: '#FDA4AF', error: '#000000' },
+			invalid: [],
+		})
+
+		expect(
+			parseThemeOptions({
+				accent: '#fff',
+				url: 'blue',
+				success: '#E11D4',
+				warning: 'FACC15',
+				error: undefined,
+				accentBright: '#000',
+			}),
+		).toEqual({
+			options: { accent: '#FFFFFF' },
+			invalid: ['url', 'success', 'warning', 'error', 'accentBright'],
+		})
+
+		for (const bad of [undefined, 'bifrost', [], 42]) expect(parseThemeOptions(bad)).toBeUndefined()
 	})
 
 	it('keeps the default for every colour a custom theme leaves out', () => {

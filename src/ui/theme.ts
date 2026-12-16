@@ -101,7 +101,14 @@ export interface ThemeOptions {
 }
 
 /** The keys {@link ThemeOptions} accepts. */
-const THEME_OPTION_KEYS = ['accent', 'url', 'success', 'warning', 'error', 'pending'] as const
+export const THEME_OPTION_KEYS = [
+	'accent',
+	'url',
+	'success',
+	'warning',
+	'error',
+	'pending',
+] as const
 
 /** A preset name or a custom palette — what `--theme` and the config's `theme` resolve to. */
 export type Theme = ThemeName | ThemeOptions
@@ -143,27 +150,34 @@ function parseHex(value: unknown): string | undefined {
 	return `#${digits.length === 3 ? [...digits].map((d) => d + d).join('') : digits}`
 }
 
+/** {@link parseThemeOptions}'s result: the colours that survived and the keys it dropped. */
+export interface ParsedThemeOptions {
+	options: ThemeOptions
+	/** Keys dropped for being unknown or not a hex colour, in source order. */
+	invalid: string[]
+}
+
 /**
- * Narrow an untrusted value to {@link ThemeOptions}: a plain object whose keys are all
- * {@link THEME_OPTION_KEYS} with hex values. Colours come back as `#RRGGBB`. `undefined` if
- * any colour is malformed or the object has keys it doesn't know.
+ * Narrow an untrusted value to {@link ThemeOptions}, key by key: a known
+ * {@link THEME_OPTION_KEYS} key with a hex value is kept as `#RRGGBB`; anything else is
+ * listed in `invalid` so the caller can warn, and the rest of the theme still applies.
+ * `undefined` if the value isn't a plain object.
  */
-export function parseThemeOptions(value: unknown): ThemeOptions | undefined {
+export function parseThemeOptions(value: unknown): ParsedThemeOptions | undefined {
 	if (!isPlainObject(value)) return undefined
 
 	const options: ThemeOptions = {}
 
+	const invalid: string[] = []
+
 	for (const [key, raw] of Object.entries(value)) {
-		if (!(THEME_OPTION_KEYS as readonly string[]).includes(key)) return undefined
+		const hex = (THEME_OPTION_KEYS as readonly string[]).includes(key) ? parseHex(raw) : undefined
 
-		const hex = parseHex(raw)
-
-		if (!hex) return undefined
-
-		options[key as keyof ThemeOptions] = hex
+		if (hex) options[key as keyof ThemeOptions] = hex
+		else invalid.push(key)
 	}
 
-	return options
+	return { options, invalid }
 }
 
 /**

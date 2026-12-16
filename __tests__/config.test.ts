@@ -114,16 +114,57 @@ describe('loadConfig', () => {
 		expect(await loadConfig(tmpDir)).toEqual({ theme: { accent: '#EE1111', url: '#FECDD3' } })
 	})
 
-	it('drops custom theme colours that are malformed or unknown', async () => {
-		for (const theme of [
-			'{ accent: "red" }',
-			'{ success: 3 }',
-			'{ accent: "#fff", accentBright: "#000" }',
-		]) {
+	it('drops only the malformed or unknown custom theme keys, each with a warning', async () => {
+		write(
+			'hlidskjalf.config.ts',
+			'export default { theme: { accent: "#e11", url: "blue", accentBright: "#000" } }',
+		)
+
+		expect(await loadConfig(tmpDir)).toEqual({ theme: { accent: '#EE1111' } })
+
+		expect(console.error).toHaveBeenCalledTimes(2)
+
+		expect(console.error).toHaveBeenCalledWith(
+			'Ignoring theme.url in hlidskjalf.config.ts: expected a #rgb or #rrggbb hex colour.',
+		)
+
+		expect(console.error).toHaveBeenCalledWith(
+			expect.stringContaining(
+				'Ignoring theme.accentBright in hlidskjalf.config.ts: expected one of accent, url',
+			),
+		)
+	})
+
+	it('drops a custom theme whose every key is bad', async () => {
+		for (const theme of ['{ accent: "red" }', '{ success: 3 }', '{ accentBright: "#000" }']) {
 			write('hlidskjalf.config.ts', `export default { theme: ${theme} }`)
 
 			expect(await loadConfig(tmpDir)).toEqual({})
 		}
+	})
+
+	it('lets an all-bad custom theme fall back to the package.json theme', async () => {
+		write('package.json', JSON.stringify({ hlidskjalf: { theme: 'niflheim' } }))
+
+		write('hlidskjalf.config.ts', 'export default { theme: { accent: "red" } }')
+
+		expect(await loadConfig(tmpDir)).toEqual({ theme: 'niflheim' })
+	})
+
+	it('keeps an empty custom theme', async () => {
+		write('hlidskjalf.config.ts', 'export default { theme: {} }')
+
+		expect(await loadConfig(tmpDir)).toEqual({ theme: {} })
+	})
+
+	it('strips terminal escapes from a dropped theme key in its warning', async () => {
+		write('package.json', JSON.stringify({ hlidskjalf: { theme: { '\u001b[2Jx': '#fff' } } }))
+
+		expect(await loadConfig(tmpDir)).toEqual({})
+
+		expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Ignoring theme.'))
+
+		expect(console.error).not.toHaveBeenCalledWith(expect.stringContaining('\u001b'))
 	})
 
 	it('keeps valid port entries and drops the rest', async () => {

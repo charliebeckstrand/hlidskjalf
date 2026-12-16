@@ -9,6 +9,13 @@ A Terminal User Interface for visualizing Turborepo tasks, built with [Ink](http
 
 <img src="https://raw.githubusercontent.com/charliebeckstrand/hlidskjalf/main/docs/screenshots/bifrost.svg" alt="hlidskjalf dashboard in the bifrost theme" width="813" />
 
+## Requirements
+
+- Node.js 22.18 or later.
+- [pnpm](https://pnpm.io): hlidskjalf starts each workspace with `pnpm --filter <name> run dev`,
+  so the monorepo must be a pnpm workspace and `pnpm` must be on your `PATH`. npm, Yarn and
+  Bun workspaces aren't supported.
+
 ## Usage
 
 Add to your root `package.json`:
@@ -61,7 +68,8 @@ pnpm dev
 ### Custom theme
 
 Set `theme` to your own hex colours in the [config](#configuration). Every key is optional;
-anything you leave out keeps its `bifrost` default:
+anything you leave out keeps its `bifrost` default. A key that isn't listed below, or whose
+value isn't a `#rgb` or `#rrggbb` colour, is ignored with a warning and the rest still apply:
 
 ```ts
 export default defineConfig({

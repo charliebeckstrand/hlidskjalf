@@ -9,7 +9,13 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { sanitizeForDisplay } from '../logs/index.js'
 import { parsePort } from '../ports/index.js'
-import { parseTheme, parseThemeOptions, THEME_ALIASES, themes } from '../ui/index.js'
+import {
+	parseTheme,
+	parseThemeOptions,
+	THEME_ALIASES,
+	THEME_OPTION_KEYS,
+	themes,
+} from '../ui/index.js'
 import { isPlainObject } from '../utilities.js'
 import { isValidPackageName, normalizeFilters } from '../workspaces.js'
 import type { Config } from './types.js'
@@ -24,7 +30,7 @@ const CONFIG_FILES = ['hlidskjalf.config.ts', 'hlidskjalf.config.mjs', 'hlidskja
 /** package.json key that may hold the same config inline. */
 const PACKAGE_JSON_KEY = 'hlidskjalf'
 
-const THEME_EXPECTED = `expected one of ${[...Object.keys(themes), ...Object.keys(THEME_ALIASES)].join(', ')}, or an object of hex colours (accent, url, success, warning, error, pending)`
+const THEME_EXPECTED = `expected one of ${[...Object.keys(themes), ...Object.keys(THEME_ALIASES)].join(', ')}, or an object of hex colours (${THEME_OPTION_KEYS.join(', ')})`
 
 /**
  * Coerce an untrusted object into a validated Config, silently dropping any field with
@@ -59,10 +65,9 @@ function validate(raw: unknown, source: string): Config {
 	if (typeof raw.watch === 'boolean') config.watch = raw.watch
 
 	if (raw.theme !== undefined) {
-		const theme = parseTheme(raw.theme) ?? parseThemeOptions(raw.theme)
+		const theme = validateTheme(raw.theme, source)
 
 		if (theme) config.theme = theme
-		else console.error(`Ignoring theme in ${source}: ${THEME_EXPECTED}.`)
 	}
 
 	const ports = validatePorts(raw.ports)
@@ -70,6 +75,39 @@ function validate(raw: unknown, source: string): Config {
 	if (ports) config.ports = ports
 
 	return config
+}
+
+/**
+ * A preset name, or a custom theme validated key by key: each unknown or non-hex key is
+ * dropped with its own warning and the rest still applies. Undefined (with a warning) when
+ * the value is neither, or when every custom key was dropped.
+ */
+function validateTheme(raw: unknown, source: string): Config['theme'] {
+	const name = parseTheme(raw)
+
+	if (name) return name
+
+	const parsed = parseThemeOptions(raw)
+
+	if (!parsed) {
+		console.error(`Ignoring theme in ${source}: ${THEME_EXPECTED}.`)
+
+		return undefined
+	}
+
+	for (const key of parsed.invalid) {
+		const reason = (THEME_OPTION_KEYS as readonly string[]).includes(key)
+			? 'expected a #rgb or #rrggbb hex colour'
+			: `expected one of ${THEME_OPTION_KEYS.join(', ')}`
+
+		console.error(`Ignoring theme.${sanitizeForDisplay(key)} in ${source}: ${reason}.`)
+	}
+
+	// Every key bad: nothing of the theme survives, so don't let an empty object override a
+	// lower-priority source's theme.
+	if (parsed.invalid.length > 0 && Object.keys(parsed.options).length === 0) return undefined
+
+	return parsed.options
 }
 
 /**

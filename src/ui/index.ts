@@ -21,6 +21,7 @@ export {
 	setTheme,
 	statusDisplay,
 	THEME_ALIASES,
+	THEME_OPTION_KEYS,
 	type Theme,
 	type ThemeName,
 	type ThemeOptions,
