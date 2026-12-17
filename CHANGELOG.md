@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.1]
+
+0.5.1 names the program holding a port on Windows, keeps the good colours of a custom theme
+with one bad key, and trims the package.
+
 ### Added
 
 - **Port conflicts name the holder on Windows.** A workspace waiting in `conflict` now shows
